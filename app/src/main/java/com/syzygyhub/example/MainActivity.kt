@@ -1,21 +1,17 @@
 package com.syzygyhub.example
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.syzygyhub.example.features.auth.presentation.LoginScreen
-import com.syzygyhub.example.features.features.presentation.FeaturesScreen
-import com.syzygyhub.example.features.home.presentation.HomeScreen
-import com.syzygyhub.ui.android.theme.SyzygyTheme
-import com.syzygyhub.ui.android.theme.SyzygyThemeProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.syzygyhub.example.navigation.AppNavigation
+import com.syzygyhub.example.theme.AppTheme
+import com.syzygyhub.example.theme.isDark
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,39 +21,15 @@ class MainActivity : ComponentActivity() {
         val appModule = (application as SyzygyExampleApplication).appModule
 
         setContent {
-            SyzygyThemeProvider(theme = SyzygyTheme.default) {
-                var isLoggedIn by remember { mutableStateOf(false) }
-                var showFeatures by remember { mutableStateOf(false) }
-                val loginViewModel = remember { appModule.provideLoginViewModel() }
-                val uiState by loginViewModel.uiState.collectAsState()
-
-                // React to successful logout: return to the login screen
-                LaunchedEffect(uiState.isLoggedOut) {
-                    if (uiState.isLoggedOut) {
-                        isLoggedIn = false
-                        showFeatures = false
-                        loginViewModel.consumeLogout()
-                    }
-                }
-
-                if (isLoggedIn && showFeatures) {
-                    BackHandler { showFeatures = false }
-                    FeaturesScreen(
-                        container = appModule.container,
-                        onBack = { showFeatures = false },
-                    )
-                } else if (isLoggedIn) {
-                    HomeScreen(
-                        email = uiState.email,
-                        onOpenFeatures = { showFeatures = true },
-                        onLogout = { loginViewModel.logout() },
-                    )
-                } else {
-                    LoginScreen(
-                        viewModel = loginViewModel,
-                        onLoginSuccess = { isLoggedIn = true },
-                    )
-                }
+            val choice by appModule.themeSettings.choice.collectAsStateWithLifecycle()
+            val dark = isDark(choice)
+            // The system bar icons follow the chosen theme, not only the system setting.
+            LaunchedEffect(dark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            AppTheme(choice) {
+                AppNavigation(appModule)
             }
         }
     }

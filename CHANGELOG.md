@@ -4,6 +4,28 @@ All notable changes to `syzygy-example-android` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - Unreleased
+
+The app is rebuilt from syzygy-base-android 3.5.0.
+
+### Added
+- Features screen with six offline demos: networking with retry, shared token refresh, event bus, state store, streaming reply with Cancel, and themes including a custom light and dark theme
+- From Base: login, session restore, token refresh and logout against `{base}/auth/...`, Settings screen, crash-reporting hook, release signing placeholders
+- Tests for the demo logic, the login flow, the DI container and demo mode in debug and release
+
+### Changed (breaking)
+- Syzygy Foundation, Core, Services, AI and UI 3.5.0
+- Demo login is now `demo@syzygy.dev` / `demo1234` (was `demo@syzygy.example` / `demo-password`)
+- The demo login is in debug builds only; a release build with no API base URL refuses login
+- `BASE_URL` build field replaced by `API_BASE_URL`, set from `app.apiBaseUrl.dev` / `app.apiBaseUrl.prod`
+- The session is stored securely and restored at launch (was in memory only)
+- `versionName` 3.5.0, `versionCode` 350000
+
+### Removed (breaking)
+- The layer-by-layer Features screen, `OfflineLLMProvider`, `DemoAuthRepository`, `AuthUseCase` and the `USE_DEMO_LOGIN` flag
+- Retrofit, Gson, the OkHttp logging interceptor, AndroidX Security, `TokenRefreshNetworkClient` and template tests
+- `setup.sh`
+
 ## [3.0.0] - 2026-10-18
 
 ### Added
