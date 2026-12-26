@@ -16,8 +16,6 @@ jobs:
     permissions:
       contents: write
     uses: Syzygy-Hub/.github/.github/workflows/app-release.yml@main
-    # Passes the optional WEBSITE_DISPATCH_TOKEN (used only when notify_website_repo is set).
-    secrets: inherit
 
 # Optional CI gate (opt-in, commented out). Adopt by replacing the active `jobs:` block above with
 # the block below. The gate calls ci-gate.yml, which checks that CI passed on the tagged commit
@@ -38,4 +36,3 @@ jobs:
 #     permissions:
 #       contents: write
 #     uses: Syzygy-Hub/.github/.github/workflows/app-release.yml@main
-#     secrets: inherit
