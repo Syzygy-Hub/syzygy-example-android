@@ -78,3 +78,19 @@ if (!localServices.isNullOrBlank()) {
         }
     }
 }
+
+// Off by default: the same for UI, with SYZYGY_LOCAL_UI or syzygy.localUi. The value is the path to
+// the UI folder. UI has its own Foundation switch, so turn that on too.
+val localUi: String? =
+    System.getenv("SYZYGY_LOCAL_UI")
+        ?: java.util.Properties()
+            .apply { file("local.properties").takeIf { it.isFile }?.reader()?.use { load(it) } }
+            .getProperty("syzygy.localUi")
+if (!localUi.isNullOrBlank()) {
+    logger.lifecycle("Using the local UI at $localUi")
+    includeBuild(localUi) {
+        dependencySubstitution {
+            substitute(module("com.github.Syzygy-Hub:syzygy-ui-android")).using(project(":app"))
+        }
+    }
+}

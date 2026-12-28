@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cleartext stays off, except to the echo server inside the app that the Services showcase uses. -->
+<!-- Cleartext stays off, except to the echo and image servers inside the app that the Services and UI showcases use. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>

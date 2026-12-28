@@ -66,6 +66,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Robolectric needs merged resources and the test activity to draw Compose screens.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 // Release unit tests prove that the demo login is not in release builds.
@@ -97,6 +99,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

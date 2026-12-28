@@ -28,6 +28,7 @@ fun HomeScreen(
     onOpenFoundation: () -> Unit,
     onOpenCore: () -> Unit,
     onOpenServices: () -> Unit,
+    onOpenUi: () -> Unit,
 ) {
     Scaffold(topBar = { AppBar(title = stringResource(R.string.home_title)) }) { innerPadding ->
         Column(
@@ -65,6 +66,11 @@ fun HomeScreen(
                     onClick = onOpenServices,
                     modifier = Modifier.weight(1f),
                 )
+                SecondaryButton(
+                    text = stringResource(R.string.ui_title),
+                    onClick = onOpenUi,
+                    modifier = Modifier.weight(1f),
+                )
             }
             SecondaryButton(
                 text = stringResource(R.string.settings_title),
@@ -85,6 +91,7 @@ private fun HomeScreenPreview() {
             onOpenFoundation = {},
             onOpenCore = {},
             onOpenServices = {},
+            onOpenUi = {},
         )
     }
 }
