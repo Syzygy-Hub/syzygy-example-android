@@ -94,3 +94,19 @@ if (!localUi.isNullOrBlank()) {
         }
     }
 }
+
+// Off by default: the same for AI, with SYZYGY_LOCAL_AI or syzygy.localAi. The value is the path to
+// the AI folder. AI has its own Foundation switch, so turn that on too.
+val localAi: String? =
+    System.getenv("SYZYGY_LOCAL_AI")
+        ?: java.util.Properties()
+            .apply { file("local.properties").takeIf { it.isFile }?.reader()?.use { load(it) } }
+            .getProperty("syzygy.localAi")
+if (!localAi.isNullOrBlank()) {
+    logger.lifecycle("Using the local AI at $localAi")
+    includeBuild(localAi) {
+        dependencySubstitution {
+            substitute(module("com.github.Syzygy-Hub:syzygy-ai-android")).using(project(":"))
+        }
+    }
+}

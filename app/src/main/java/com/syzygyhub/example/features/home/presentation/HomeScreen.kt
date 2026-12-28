@@ -29,6 +29,7 @@ fun HomeScreen(
     onOpenCore: () -> Unit,
     onOpenServices: () -> Unit,
     onOpenUi: () -> Unit,
+    onOpenAi: () -> Unit,
 ) {
     Scaffold(topBar = { AppBar(title = stringResource(R.string.home_title)) }) { innerPadding ->
         Column(
@@ -66,9 +67,16 @@ fun HomeScreen(
                     onClick = onOpenServices,
                     modifier = Modifier.weight(1f),
                 )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 SecondaryButton(
                     text = stringResource(R.string.ui_title),
                     onClick = onOpenUi,
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.ai_title),
+                    onClick = onOpenAi,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -92,6 +100,7 @@ private fun HomeScreenPreview() {
             onOpenCore = {},
             onOpenServices = {},
             onOpenUi = {},
+            onOpenAi = {},
         )
     }
 }

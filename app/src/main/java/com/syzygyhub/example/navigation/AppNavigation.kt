@@ -22,6 +22,7 @@ import com.syzygyhub.example.features.features.presentation.FeaturesViewModel
 import com.syzygyhub.example.features.home.presentation.HomeScreen
 import com.syzygyhub.example.features.settings.SettingsScreen
 import com.syzygyhub.example.showcase.FoundationShowcaseScreen
+import com.syzygyhub.example.showcase.ai.AiShowcaseScreen
 import com.syzygyhub.example.showcase.core.CoreShowcaseScreen
 import com.syzygyhub.example.showcase.services.ServicesShowcaseScreen
 import com.syzygyhub.example.showcase.ui.UiShowcaseScreen
@@ -34,7 +35,7 @@ private data class Dependencies(
     val eventBus: EventBus,
 )
 
-private enum class Destination { HOME, SETTINGS, FEATURES, FOUNDATION, CORE, SERVICES, UI }
+private enum class Destination { HOME, SETTINGS, FEATURES, FOUNDATION, CORE, SERVICES, UI, AI }
 
 /** Shows the screen that matches the auth state. */
 @Composable
@@ -80,6 +81,7 @@ private fun SignedInContent(
                 onOpenCore = { destination = Destination.CORE },
                 onOpenServices = { destination = Destination.SERVICES },
                 onOpenUi = { destination = Destination.UI },
+                onOpenAi = { destination = Destination.AI },
             )
         Destination.SETTINGS ->
             SettingsScreen(
@@ -98,5 +100,6 @@ private fun SignedInContent(
         Destination.CORE -> CoreShowcaseScreen(onBack = goHome)
         Destination.SERVICES -> ServicesShowcaseScreen(onBack = goHome)
         Destination.UI -> UiShowcaseScreen(onBack = goHome)
+        Destination.AI -> AiShowcaseScreen(onBack = goHome)
     }
 }

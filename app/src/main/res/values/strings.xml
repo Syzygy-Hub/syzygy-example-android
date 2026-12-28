@@ -24,6 +24,7 @@
     <string name="core_title">Core</string>
     <string name="services_title">Services</string>
     <string name="ui_title">UI</string>
+    <string name="ai_title">AI</string>
     <string name="not_run">Not run yet</string>
     <string name="network_title">Networking</string>
     <string name="network_load">Load items</string>
