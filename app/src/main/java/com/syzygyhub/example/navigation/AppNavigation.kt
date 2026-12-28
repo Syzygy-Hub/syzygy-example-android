@@ -21,6 +21,7 @@ import com.syzygyhub.example.features.features.presentation.FeaturesScreen
 import com.syzygyhub.example.features.features.presentation.FeaturesViewModel
 import com.syzygyhub.example.features.home.presentation.HomeScreen
 import com.syzygyhub.example.features.settings.SettingsScreen
+import com.syzygyhub.example.showcase.FoundationShowcaseScreen
 import com.syzygyhub.ui.android.components.feedback.LoadingView
 import kotlinx.coroutines.launch
 
@@ -30,7 +31,7 @@ private data class Dependencies(
     val eventBus: EventBus,
 )
 
-private enum class Destination { HOME, SETTINGS, FEATURES }
+private enum class Destination { HOME, SETTINGS, FEATURES, FOUNDATION }
 
 /** Shows the screen that matches the auth state. */
 @Composable
@@ -72,6 +73,7 @@ private fun SignedInContent(
             HomeScreen(
                 onOpenFeatures = { destination = Destination.FEATURES },
                 onOpenSettings = { destination = Destination.SETTINGS },
+                onOpenFoundation = { destination = Destination.FOUNDATION },
             )
         Destination.SETTINGS ->
             SettingsScreen(
@@ -86,5 +88,6 @@ private fun SignedInContent(
                 themeSettings = appModule.themeSettings,
                 onBack = goHome,
             )
+        Destination.FOUNDATION -> FoundationShowcaseScreen(onBack = goHome)
     }
 }

@@ -24,6 +24,7 @@ import com.syzygyhub.ui.android.tokens.Spacing
 fun HomeScreen(
     onOpenFeatures: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenFoundation: () -> Unit,
 ) {
     Scaffold(topBar = { AppBar(title = stringResource(R.string.home_title)) }) { innerPadding ->
         Column(
@@ -46,6 +47,11 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             SecondaryButton(
+                text = stringResource(R.string.foundation_title),
+                onClick = onOpenFoundation,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SecondaryButton(
                 text = stringResource(R.string.settings_title),
                 onClick = onOpenSettings,
                 modifier = Modifier.fillMaxWidth(),
@@ -58,6 +64,6 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenPreview() {
     SyzygyThemeProvider {
-        HomeScreen(onOpenFeatures = {}, onOpenSettings = {})
+        HomeScreen(onOpenFeatures = {}, onOpenSettings = {}, onOpenFoundation = {})
     }
 }
