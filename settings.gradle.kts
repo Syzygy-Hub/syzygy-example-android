@@ -62,3 +62,19 @@ if (!localCore.isNullOrBlank()) {
         }
     }
 }
+
+// Off by default: the same for Services, with SYZYGY_LOCAL_SERVICES or syzygy.localServices. The value
+// is the path to the Services folder. Services has its own Foundation switch, so turn that on too.
+val localServices: String? =
+    System.getenv("SYZYGY_LOCAL_SERVICES")
+        ?: java.util.Properties()
+            .apply { file("local.properties").takeIf { it.isFile }?.reader()?.use { load(it) } }
+            .getProperty("syzygy.localServices")
+if (!localServices.isNullOrBlank()) {
+    logger.lifecycle("Using the local Services at $localServices")
+    includeBuild(localServices) {
+        dependencySubstitution {
+            substitute(module("com.github.Syzygy-Hub:syzygy-services-android")).using(project(":"))
+        }
+    }
+}

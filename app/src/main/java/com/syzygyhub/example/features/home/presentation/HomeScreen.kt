@@ -27,6 +27,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFoundation: () -> Unit,
     onOpenCore: () -> Unit,
+    onOpenServices: () -> Unit,
 ) {
     Scaffold(topBar = { AppBar(title = stringResource(R.string.home_title)) }) { innerPadding ->
         Column(
@@ -48,15 +49,20 @@ fun HomeScreen(
                 onClick = onOpenFeatures,
                 modifier = Modifier.fillMaxWidth(),
             )
+            SecondaryButton(
+                text = stringResource(R.string.foundation_title),
+                onClick = onOpenFoundation,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                SecondaryButton(
-                    text = stringResource(R.string.foundation_title),
-                    onClick = onOpenFoundation,
-                    modifier = Modifier.weight(1f),
-                )
                 SecondaryButton(
                     text = stringResource(R.string.core_title),
                     onClick = onOpenCore,
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.services_title),
+                    onClick = onOpenServices,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -73,6 +79,12 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenPreview() {
     SyzygyThemeProvider {
-        HomeScreen(onOpenFeatures = {}, onOpenSettings = {}, onOpenFoundation = {}, onOpenCore = {})
+        HomeScreen(
+            onOpenFeatures = {},
+            onOpenSettings = {},
+            onOpenFoundation = {},
+            onOpenCore = {},
+            onOpenServices = {},
+        )
     }
 }

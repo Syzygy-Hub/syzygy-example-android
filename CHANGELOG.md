@@ -7,8 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ## [Unreleased]
 
 ### Added
-- Foundation and Core showcase screens, opened from Home
-- Off-by-default switches that build against local Foundation and Core checkouts
+- Foundation, Core and Services showcase screens, opened from Home
+- Off-by-default switches that build against local Foundation, Core and Services checkouts
 
 ## [3.5.0] - 2026-12-26
 

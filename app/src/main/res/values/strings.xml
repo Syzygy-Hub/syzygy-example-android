@@ -22,6 +22,7 @@
     <string name="features_title">Features</string>
     <string name="foundation_title">Foundation</string>
     <string name="core_title">Core</string>
+    <string name="services_title">Services</string>
     <string name="not_run">Not run yet</string>
     <string name="network_title">Networking</string>
     <string name="network_load">Load items</string>

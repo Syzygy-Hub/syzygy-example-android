@@ -5,6 +5,14 @@ class ShowcaseEntry(
     val title: String,
     val summary: String,
     val actions: List<ShowcaseAction>,
+    val toggle: ShowcaseToggle? = null,
+)
+
+/** A switch. [onChange] returns the text to show as the result. */
+class ShowcaseToggle(
+    val label: String,
+    val isOn: () -> Boolean,
+    val onChange: (Boolean) -> String,
 )
 
 /** A button. [run] returns the text to show as the result. */
