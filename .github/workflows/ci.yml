@@ -17,7 +17,7 @@ jobs:
     with:
       project_type: app
       working_directory: '.'
-      runner: ubuntu-latest
+      runner: ubuntu-26.04
       java_version: '21'
       module: ':app'
       instrumented_tests: false
