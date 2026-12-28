@@ -2,6 +2,7 @@ package com.syzygyhub.example.features.home.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ fun HomeScreen(
     onOpenFeatures: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFoundation: () -> Unit,
+    onOpenCore: () -> Unit,
 ) {
     Scaffold(topBar = { AppBar(title = stringResource(R.string.home_title)) }) { innerPadding ->
         Column(
@@ -46,11 +48,18 @@ fun HomeScreen(
                 onClick = onOpenFeatures,
                 modifier = Modifier.fillMaxWidth(),
             )
-            SecondaryButton(
-                text = stringResource(R.string.foundation_title),
-                onClick = onOpenFoundation,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                SecondaryButton(
+                    text = stringResource(R.string.foundation_title),
+                    onClick = onOpenFoundation,
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.core_title),
+                    onClick = onOpenCore,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             SecondaryButton(
                 text = stringResource(R.string.settings_title),
                 onClick = onOpenSettings,
@@ -64,6 +73,6 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenPreview() {
     SyzygyThemeProvider {
-        HomeScreen(onOpenFeatures = {}, onOpenSettings = {}, onOpenFoundation = {})
+        HomeScreen(onOpenFeatures = {}, onOpenSettings = {}, onOpenFoundation = {}, onOpenCore = {})
     }
 }

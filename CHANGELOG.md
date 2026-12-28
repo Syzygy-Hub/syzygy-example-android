@@ -4,6 +4,12 @@ All notable changes to `syzygy-example-android` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Foundation and Core showcase screens, opened from Home
+- Off-by-default switches that build against local Foundation and Core checkouts
+
 ## [3.5.0] - 2026-12-26
 
 The app is rebuilt from syzygy-base-android 3.5.0.

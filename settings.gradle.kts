@@ -42,3 +42,23 @@ if (!localFoundation.isNullOrBlank()) {
         }
     }
 }
+
+// Off by default: the same for Core, with SYZYGY_LOCAL_CORE or syzygy.localCore. The value is the
+// path to the Core folder. Core has its own Foundation switch, so turn that on too.
+val localCore: String? =
+    System.getenv("SYZYGY_LOCAL_CORE")
+        ?: java.util.Properties()
+            .apply { file("local.properties").takeIf { it.isFile }?.reader()?.use { load(it) } }
+            .getProperty("syzygy.localCore")
+if (!localCore.isNullOrBlank()) {
+    logger.lifecycle("Using the local Core at $localCore")
+    includeBuild(localCore) {
+        dependencySubstitution {
+            // The single-repository coordinate brings both artifacts, as lifecycle-android depends on Core.
+            substitute(module("com.github.Syzygy-Hub:syzygy-core-android")).using(project(":lifecycle-android"))
+            val group = "com.github.Syzygy-Hub.syzygy-core-android"
+            substitute(module("$group:syzygy-core-android")).using(project(":"))
+            substitute(module("$group:lifecycle-android")).using(project(":lifecycle-android"))
+        }
+    }
+}
