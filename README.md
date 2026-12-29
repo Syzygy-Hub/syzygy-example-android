@@ -1,4 +1,4 @@
-[![Android](https://img.shields.io/badge/Android-Kotlin-7F77DD?style=flat)](https://developer.android.com/) [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-1D9E75?logo=kotlin&logoColor=white&style=flat)](https://kotlinlang.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-android/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-android/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-android/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-Kotlin-7F77DD?style=flat)](https://developer.android.com/) [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-1D9E75?logo=kotlin&logoColor=white&style=flat)](https://kotlinlang.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-example-android/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-example-android/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.7-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-example-android/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -7,7 +7,7 @@
 
 # syzygy-example-android
 
-An Android example app (Kotlin, Jetpack Compose): the [syzygy-base-android](https://github.com/Syzygy-Hub/syzygy-base-android) 3.5.0 app, with the same login, session handling, navigation and theming, plus a **Features** screen that shows the Syzygy libraries at work.
+An Android example app (Kotlin, Jetpack Compose): a full app grown from the [syzygy-base-android](https://github.com/Syzygy-Hub/syzygy-base-android) skeleton, with sign-in, Home, Activity and Settings, plus a **Showcase** of the Syzygy libraries.
 
 > This is an example application. It is **not published** to any package registry. Its only release artefact is a GitHub Release.
 
@@ -25,37 +25,36 @@ cd syzygy-example-android
 ./gradlew ktlintCheck test assembleDebug
 ```
 
-Open the project in Android Studio and run the `debug` variant. JitPack resolves the Syzygy libraries at 3.5.0.
+Open the project in Android Studio and run the `debug` variant. This version needs the 3.5.7 libraries. Until they are released, build against local checkouts with the switches in `settings.gradle.kts`.
 
-## Demo login
+## Demo mode
 
-With no API base URL, the debug app is in **demo mode** (the login screen says so): sign in with `demo@syzygy.dev` / `demo1234`. These are demo values, not secrets. The demo backend is compiled into debug builds only. A release build with no base URL refuses login with "API base URL not configured", so use the debug variant to try the app.
+Demo mode is on when the app first starts, in debug and release builds. A **Demo** badge shows above every screen. An in-app backend (`demo/DemoBackend.kt`) answers every request, whatever server address is set, so nothing leaves the device. On "Sign in", choose **Use the demo account** (`demo@syzygy.dev` / `demo1234`; demo values, not secrets).
 
-## Features screen
+Turn it off in **Settings**. That signs the demo user out, clears the demo data and builds the app's dependencies again for your server. A real session is stored apart: it is kept while Demo mode is on and comes back when you turn it off. With Demo mode off and no server address, "Sign in" says "API base URL not configured".
 
-Sign in, then choose **Features**. Everything runs inside the app: it works offline and needs no API key.
+## Showcase
 
-| Card | What it does | Library APIs |
-|---|---|---|
-| Networking | A request that succeeds, one the server fails, and a retry | Services `OkHttpNetworkClient`, `NetworkError` |
-| Token refresh | Expires the access token, sends 5 requests at once and counts the refreshes | Services `JWTAuthProvider`, `AuthenticatedNetworkClient` |
-| Events | Publishes an event and shows what the subscriber received | Core `EventBus` |
-| State | A counter driven by a state store | Core `StateStore` |
-| Streaming | A reply that arrives word by word, with Cancel | AI `OpenAICompatibleProvider`, `HttpTransport` |
-| Theme | System, light, dark and a custom teal light and dark theme | UI `SyzygyThemeProvider` |
-
-The in-app server is an OkHttp interceptor (`features/features/data/DemoServer.kt`), and the chat stream comes from `DemoChatTransport.kt`. The token refresh demo keeps its own tokens in memory, so it never touches your sign-in. The theme choice lasts until the app process ends.
+**Home** > **Showcase** opens one page per library, and **Together**, which combines them. Everything runs inside the app and needs no API key.
 
 ## Pointing at your server
 
-Set the URLs in `gradle.properties` (or pass them with `-P`). They must be `https`.
+Set the URLs in `gradle.properties` (or pass them with `-P`). Release builds accept `https` only; debug builds also accept `http`. The access token is only ever sent over `https`.
 
 ```
 app.apiBaseUrl.dev=https://dev.api.your-domain.com
 app.apiBaseUrl.prod=https://api.your-domain.com
 ```
 
-`dev` is used by `debug`, `prod` by `release`. The requests the app sends are described in the [Base README](https://github.com/Syzygy-Hub/syzygy-base-android#pointing-at-your-server).
+`dev` is used by `debug`, `prod` by `release`. Turn Demo mode off to use them. The app sends:
+
+| Request | Answer |
+|---|---|
+| `POST /auth/login` with JSON `email` and `password` | `{"access_token","refresh_token","expires_in"}`; 400, 401 or 403 for wrong details |
+| `POST /auth/refresh`, form encoded `grant_type=refresh_token&refresh_token=...` | The same as login; 400 or 401 signs the user out |
+| `POST /auth/logout` | Any answer; the app has already signed out on the device |
+| `GET /me` | `{"name","email"}` |
+| `GET /items?page=1&page_size=20`, newest first | `{"items":[{"id","title","created_at"}],"page","page_size","total"}`; `id` is a string, `created_at` is ISO 8601 in UTC |
 
 ## Release builds
 

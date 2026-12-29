@@ -7,12 +7,12 @@ import com.syzygy.services.testing.ConsoleAnalyticsProvider
 import com.syzygy.services.testing.ConsoleCrashReporter
 import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygy.services.testing.StubPushProvider
-import com.syzygyhub.example.features.features.data.DemoServer
 import com.syzygyhub.example.showcase.ShowcaseEntry
 import com.syzygyhub.example.showcase.ShowcaseToggle
 import com.syzygyhub.example.showcase.action
 import com.syzygyhub.example.showcase.core.HandClock
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.together.DemoServer
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsEvent
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsValue
 import com.syzygyhub.foundation.contracts.connectivity.ConnectivityState

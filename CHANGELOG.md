@@ -6,9 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [3.5.7] - 2026-12-30
+
+The app now starts from the syzygy-base-android 3.5.7 skeleton.
+
 ### Added
-- Foundation, Core, Services, UI and AI showcase screens, opened from Home
+- Demo mode in every build, release included: on by default, switched in Settings, with a "Demo" badge on every screen. An in-app backend answers every request, so nothing leaves the device
+- Home greets the user by name from `GET /me`, and Activity lists `GET /items` page by page with pull to refresh
+- Settings opens from "Sign in" too, and has an Appearance choice that is kept across restarts
+- Showcase list with one page per Syzygy library
+- Crash handling, lifecycle forwarding, online/offline detection, console analytics and the fake AI provider, as in Base
 - Off-by-default switches that build against local Foundation, Core, Services, UI and AI checkouts
+
+### Changed
+- The Features screen is now the "Together" page of the showcase, and its Theme card themes only a preview panel
+- Signing out clears every screen's data
+- Demo and real sessions are stored apart, so Demo mode never touches a real session
+- Debug builds accept an `http` server address; the access token is still sent over `https` only
+- `versionName` 3.5.7, `versionCode` 350700
+
+### Removed
+- The debug-only demo backend
 
 ## [3.5.0] - 2026-12-26
 

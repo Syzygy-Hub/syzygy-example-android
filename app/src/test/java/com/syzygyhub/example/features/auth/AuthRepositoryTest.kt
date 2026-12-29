@@ -1,5 +1,7 @@
 package com.syzygyhub.example.features.auth
 
+import com.syzygy.services.auth.JWTAuthProvider
+import com.syzygy.services.auth.TokenRefreshConfig
 import com.syzygy.services.networking.AuthenticatedNetworkClient
 import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygyhub.example.BASE
@@ -9,6 +11,7 @@ import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.example.features.auth.domain.Session
 import com.syzygyhub.foundation.contracts.network.NetworkMethod
 import com.syzygyhub.foundation.contracts.network.NetworkRequest
+import com.syzygyhub.foundation.primitives.time.SystemTimeProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +33,19 @@ class AuthRepositoryTest {
 
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    private fun repository(baseUrl: String? = BASE) = AuthRepository(baseUrl, transport, storage, scope)
+    private val clock = SystemTimeProvider()
+    private lateinit var jwt: JWTAuthProvider
+
+    /** A launch of the app: a new repository on the same storage. */
+    private fun repository(baseUrl: String? = BASE): AuthRepository {
+        jwt =
+            JWTAuthProvider(
+                storage = storage,
+                refreshConfig = TokenRefreshConfig("$BASE/auth/refresh"),
+                refreshClient = transport,
+            )
+        return AuthRepository(baseUrl, transport, jwt, scope, clock)
+    }
 
     private suspend fun AuthRepository.await(expected: Session) {
         withTimeout(TIMEOUT_MILLIS) { session.first { it == expected } }
@@ -44,8 +59,8 @@ class AuthRepositoryTest {
         return auth
     }
 
-    private suspend fun AuthRepository.callApi() {
-        val client = AuthenticatedNetworkClient(transport, authProvider, listOf("api.example.test"))
+    private suspend fun callApi() {
+        val client = AuthenticatedNetworkClient(transport, jwt, listOf("api.example.test"))
         runCatching { client.execute(NetworkRequest("$BASE/me", NetworkMethod.GET)) }
     }
 
@@ -95,7 +110,7 @@ class AuthRepositoryTest {
         runBlocking {
             val auth = signedIn()
             transport.refreshStatus = 401
-            auth.callApi()
+            callApi()
             auth.await(Session.SIGNED_OUT)
         }
 
@@ -104,7 +119,7 @@ class AuthRepositoryTest {
         runBlocking {
             val auth = signedIn()
             transport.refreshStatus = 500
-            auth.callApi()
+            callApi()
             assertEquals("$BASE/auth/refresh", transport.requests.last().url)
             auth.await(Session.SIGNED_IN)
         }
@@ -114,7 +129,7 @@ class AuthRepositoryTest {
         runBlocking {
             val auth = signedIn()
             transport.offline = true
-            assertEquals(false, auth.authProvider.refreshToken())
+            assertEquals(false, jwt.refreshToken())
             auth.await(Session.SIGNED_IN)
         }
 
@@ -122,7 +137,7 @@ class AuthRepositoryTest {
     fun `refresh uses the form encoded endpoint`() =
         runBlocking {
             val auth = signedIn()
-            assertTrue(auth.authProvider.refreshToken())
+            assertTrue(jwt.refreshToken())
             val request = transport.requests.last()
             assertEquals("$BASE/auth/refresh", request.url)
             assertEquals("grant_type=refresh_token&refresh_token=refresh", request.body?.decodeToString())
@@ -147,6 +162,7 @@ class AuthRepositoryTest {
             transport.offline = true
             auth.logout()
             auth.await(Session.SIGNED_OUT)
+            jwt.awaitPendingWrites()
             val relaunched = repository()
             relaunched.restore()
             relaunched.await(Session.SIGNED_OUT)

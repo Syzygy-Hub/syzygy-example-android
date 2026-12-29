@@ -17,8 +17,8 @@ android {
         applicationId = "com.syzygyhub.example"
         minSdk = 29
         targetSdk = 36
-        versionCode = 350000
-        versionName = "3.5.0"
+        versionCode = 350700
+        versionName = "3.5.7"
     }
 
     // Placeholders only. Set these in ~/.gradle/gradle.properties or with -P, never in the repository.
@@ -70,7 +70,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-// Release unit tests prove that the demo login is not in release builds.
+// Demo mode is part of release builds, so the unit tests run for them too.
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
         it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true

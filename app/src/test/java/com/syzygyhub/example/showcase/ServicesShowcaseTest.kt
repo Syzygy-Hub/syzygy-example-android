@@ -128,10 +128,12 @@ class ServicesShowcaseTest {
             capabilities(NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_VALIDATED),
         )
 
+        // The app has a detector of its own.
+        val others = shadow.networkCallbacks.toSet()
         val provider = AndroidConnectivityProvider(context)
         assertEquals(ConnectivityState.CONNECTED, provider.state.value)
 
-        val callback = shadow.networkCallbacks.single()
+        val callback = (shadow.networkCallbacks - others).single()
         callback.onCapabilitiesChanged(network, capabilities(NetworkCapabilities.NET_CAPABILITY_INTERNET))
         assertEquals(ConnectivityState.DISCONNECTED, provider.state.value)
         callback.onCapabilitiesChanged(
@@ -144,6 +146,6 @@ class ServicesShowcaseTest {
 
         provider.dispose()
         provider.dispose()
-        assertTrue(shadow.networkCallbacks.isEmpty())
+        assertEquals(others, shadow.networkCallbacks.toSet())
     }
 }

@@ -10,12 +10,12 @@ import com.syzygy.services.networking.OkHttpNetworkClient
 import com.syzygy.services.persistence.SecureStorageProvider
 import com.syzygy.services.persistence.SharedPreferencesStorageProvider
 import com.syzygy.services.testing.InMemoryStorageProvider
-import com.syzygyhub.example.features.features.data.DEMO_SERVER_URL
-import com.syzygyhub.example.features.features.data.DemoServer
 import com.syzygyhub.example.showcase.ShowcaseEntry
 import com.syzygyhub.example.showcase.action
 import com.syzygyhub.example.showcase.core.HandClock
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.together.DEMO_SERVER_URL
+import com.syzygyhub.example.showcase.together.DemoServer
 import com.syzygyhub.foundation.contracts.auth.AuthToken
 import com.syzygyhub.foundation.contracts.network.NetworkMethod
 import com.syzygyhub.foundation.contracts.network.NetworkRequest
