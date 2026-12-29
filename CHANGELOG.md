@@ -14,6 +14,8 @@ The app now starts from the syzygy-base-android 3.5.7 skeleton.
 - Demo mode in every build, release included: on by default, switched in Settings, with a "Demo" badge on every screen. An in-app backend answers every request, so nothing leaves the device
 - Home greets the user by name from `GET /me`, and Activity lists `GET /items` page by page with pull to refresh
 - Settings opens from "Sign in" too, and has an Appearance choice that is kept across restarts
+- Assistant: a streaming chat that can change the app's appearance through a tool call
+- AI Settings: demo, OpenAI-style, Claude or a custom service, each with its own values and its own key in secure storage. In Demo mode the demo assistant is always used
 - Showcase list with one page per Syzygy library
 - Crash handling, lifecycle forwarding, online/offline detection, console analytics and the fake AI provider, as in Base
 - Off-by-default switches that build against local Foundation, Core, Services, UI and AI checkouts

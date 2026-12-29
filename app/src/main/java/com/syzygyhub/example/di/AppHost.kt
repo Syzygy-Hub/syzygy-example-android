@@ -20,6 +20,11 @@ class AppHost(private val platform: AppPlatform) {
     /** The app's dependencies, or `null` while they are being built. */
     val module: StateFlow<AppModule?> = current.asStateFlow()
 
+    private val changeFailed = MutableStateFlow(false)
+
+    /** `true` once a change of Demo mode could not be saved, until [dismissFailure]. */
+    val demoModeFailed: StateFlow<Boolean> = changeFailed.asStateFlow()
+
     val appearance = platform.appearance
 
     /** Reads the settings and starts the app in the mode they ask for. */
@@ -38,6 +43,10 @@ class AppHost(private val platform: AppPlatform) {
             }
         }
 
+    fun dismissFailure() {
+        changeFailed.value = false
+    }
+
     // The demo session is gone before the setting is saved, so stopping part-way never leaves
     // one that can be used with Demo mode off. A real session stays stored.
     private suspend fun change(
@@ -47,7 +56,9 @@ class AppHost(private val platform: AppPlatform) {
         current.value = null
         old.stop()
         clearDemoStorage()
-        open(if (saveDemoMode(on)) on else old.isDemoMode)
+        val saved = saveDemoMode(on)
+        open(if (saved) on else old.isDemoMode)
+        changeFailed.value = !saved
     }
 
     // Also before Demo mode is turned on, in case this failed when it was turned off.

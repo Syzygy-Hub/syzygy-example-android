@@ -1,6 +1,8 @@
 package com.syzygyhub.example.di
 
 import android.content.Context
+import com.syzygy.ai.transport.HttpTransport
+import com.syzygy.ai.transport.HttpUrlConnectionTransport
 import com.syzygy.services.connectivity.AndroidConnectivityProvider
 import com.syzygy.services.crashreporting.CrashReporter
 import com.syzygy.services.persistence.SecureStorageProvider
@@ -26,6 +28,8 @@ import kotlinx.coroutines.MainScope
  * The parameters exist so that tests can replace platform and network pieces.
  *
  * @param secureStorage Holds the real session. The demo session is kept apart, in [demoStorage].
+ * @param keyStorage Holds the API keys of "AI Settings", which neither sign-out nor Demo mode clears.
+ * @param aiTransport How the assistant reaches a real provider. Never used in Demo mode.
  * @param transport Replaces the real network client. Never used in Demo mode.
  */
 class AppPlatform(
@@ -34,6 +38,8 @@ class AppPlatform(
     val storage: StorageProvider = SharedPreferencesStorageProvider(context.applicationContext),
     val secureStorage: StorageProvider = SecureStorageProvider(context.applicationContext),
     val demoStorage: StorageProvider = SecureStorageProvider(context.applicationContext, DEMO_STORAGE_NAME),
+    val keyStorage: StorageProvider = SecureStorageProvider(context.applicationContext, KEY_STORAGE_NAME),
+    val aiTransport: HttpTransport = HttpUrlConnectionTransport(),
     val connectivity: ConnectivityProvider = AndroidConnectivityProvider(context.applicationContext),
     val transport: NetworkClientProtocol? = null,
     val clock: TimeProvider = SystemTimeProvider(),
@@ -44,7 +50,9 @@ class AppPlatform(
     val lifecycle = AppLifecycleTracker()
     val appearance = AppearanceSettings(storage, mainScope)
 
-    private companion object {
+    /** Secure storage files. `data_extraction_rules.xml` keeps each of them out of backups and transfers. */
+    companion object {
         const val DEMO_STORAGE_NAME = "com.syzygyhub.example.demo"
+        const val KEY_STORAGE_NAME = "com.syzygyhub.example.ai"
     }
 }

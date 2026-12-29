@@ -28,6 +28,8 @@ import com.syzygyhub.example.config.AppConfig
 import com.syzygyhub.example.demo.DEMO_BASE_URL
 import com.syzygyhub.example.features.activity.data.ActivityRepository
 import com.syzygyhub.example.features.activity.domain.ActivityRepositoryProtocol
+import com.syzygyhub.example.features.assistant.data.AiSettingsStore
+import com.syzygyhub.example.features.assistant.data.AssistantConfiguration
 import com.syzygyhub.example.features.auth.data.AuthRepository
 import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
 import com.syzygyhub.example.features.home.data.ProfileRepository
@@ -150,6 +152,15 @@ class AppModule(
         }
         register(ActivityRepositoryProtocol::class) {
             ActivityRepository(config.baseUrl.orEmpty(), it.resolve(NetworkClientProtocol::class))
+        }
+
+        register(AssistantConfiguration::class) {
+            AssistantConfiguration(
+                isDemoMode = isDemoMode,
+                store = AiSettingsStore(platform.storage, platform.keyStorage),
+                demoProvider = it.resolve(LLMProvider::class),
+                transport = platform.aiTransport,
+            ).apply { load() }
         }
 
         // The shell.

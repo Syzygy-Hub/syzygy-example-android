@@ -7,7 +7,7 @@
 
 # syzygy-example-android
 
-An Android example app (Kotlin, Jetpack Compose): a full app grown from the [syzygy-base-android](https://github.com/Syzygy-Hub/syzygy-base-android) skeleton, with sign-in, Home, Activity and Settings, plus a **Showcase** of the Syzygy libraries.
+An Android example app (Kotlin, Jetpack Compose): a full app grown from the [syzygy-base-android](https://github.com/Syzygy-Hub/syzygy-base-android) skeleton, with sign-in, Home, Activity, an AI Assistant and Settings, plus a **Showcase** of the Syzygy libraries.
 
 > This is an example application. It is **not published** to any package registry. Its only release artefact is a GitHub Release.
 
@@ -32,6 +32,12 @@ Open the project in Android Studio and run the `debug` variant. This version nee
 Demo mode is on when the app first starts, in debug and release builds. A **Demo** badge shows above every screen. An in-app backend (`demo/DemoBackend.kt`) answers every request, whatever server address is set, so nothing leaves the device. On "Sign in", choose **Use the demo account** (`demo@syzygy.dev` / `demo1234`; demo values, not secrets).
 
 Turn it off in **Settings**. That signs the demo user out, clears the demo data and builds the app's dependencies again for your server. A real session is stored apart: it is kept while Demo mode is on and comes back when you turn it off. With Demo mode off and no server address, "Sign in" says "API base URL not configured".
+
+## Assistant and AI Settings
+
+**Assistant** is a streaming chat. Ask for "dark mode" and it changes the app's appearance through a tool call. It starts with a demo assistant that needs no key or network.
+
+**Settings** > **AI Settings** connects a real service: an OpenAI-style one, Claude, or your own (`features/assistant/data/CustomService.kt` is the template to copy). While Demo mode is on, or without a key, the demo assistant is used. Keys are kept in secure storage only, left out of backups, and never shown again. A key stored on a device can be extracted, so a production app should call its own server.
 
 ## Showcase
 

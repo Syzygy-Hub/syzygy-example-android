@@ -10,11 +10,17 @@ import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygyhub.example.BASE
 import com.syzygyhub.example.DEMO_EMAIL
 import com.syzygyhub.example.DEMO_PASSWORD
+import com.syzygyhub.example.FakeAiTransport
 import com.syzygyhub.example.FakeTransport
 import com.syzygyhub.example.RecordingStorage
 import com.syzygyhub.example.await
 import com.syzygyhub.example.fakePlatform
 import com.syzygyhub.example.features.activity.domain.ActivityRepositoryProtocol
+import com.syzygyhub.example.features.assistant.data.AssistantConfiguration
+import com.syzygyhub.example.features.assistant.domain.AiSettings
+import com.syzygyhub.example.features.assistant.domain.AssistantProvider
+import com.syzygyhub.example.features.assistant.domain.SetThemeTool
+import com.syzygyhub.example.features.assistant.presentation.AssistantViewModel
 import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
 import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.example.features.auth.domain.Session
@@ -58,6 +64,8 @@ class AppHostTest {
     private val demoStorage = RecordingStorage("demo", log)
     private val secureStorage = InMemoryStorageProvider()
     private val transport = FakeTransport()
+    private val keyStorage = InMemoryStorageProvider()
+    private val aiTransport = FakeAiTransport()
     private val clock = HandClock(1_800_000_000_000)
 
     @Before
@@ -68,7 +76,9 @@ class AppHostTest {
 
     /** A launch of the app on the same device. */
     private suspend fun launchApp(baseUrl: String = ""): AppHost =
-        AppHost(fakePlatform(baseUrl, storage, secureStorage, demoStorage, transport, clock)).apply { start() }
+        AppHost(
+            fakePlatform(baseUrl, storage, secureStorage, demoStorage, keyStorage, aiTransport, transport, clock),
+        ).apply { start() }
 
     private val AppHost.app: AppModule get() = checkNotNull(module.value)
 
@@ -221,7 +231,36 @@ class AppHostTest {
             host.setDemoMode(false).join()
 
             assertTrue(host.app.isDemoMode)
+            assertTrue(host.demoModeFailed.value)
             host.awaitSession(Session.SIGNED_OUT)
+
+            host.dismissFailure()
+            storage.failing = false
+            host.setDemoMode(false).join()
+            assertFalse(host.app.isDemoMode)
+            assertFalse(host.demoModeFailed.value)
+        }
+
+    @Test
+    fun `the assistant is the demo one in Demo mode, and its key outlives the mode and the session`() =
+        runBlocking {
+            val host = launchApp(BASE)
+            host.signIn()
+
+            suspend fun assistant() = host.app.container.resolve(AssistantConfiguration::class)
+            assistant().saveKey(AssistantProvider.CLAUDE, "made-up-key")
+            assistant().saveSettings(AiSettings(AssistantProvider.CLAUDE))
+            val chat = AssistantViewModel(assistant(), SetThemeTool {})
+            chat.onInputChanged("Hello")
+            chat.send()
+            chat.uiState.await { !it.isReplying }
+            assertEquals(AssistantProvider.DEMO, assistant().state.value.choice.provider)
+            assertTrue(aiTransport.requests.isEmpty())
+
+            host.auth().logout()
+            host.awaitSession(Session.SIGNED_OUT)
+            host.setDemoMode(false).join()
+            assertEquals(AssistantProvider.CLAUDE, assistant().state.value.choice.provider)
         }
 
     @Test

@@ -20,6 +20,7 @@ import com.syzygyhub.example.BuildConfig
 import com.syzygyhub.example.R
 import com.syzygyhub.example.config.AppConfig
 import com.syzygyhub.example.theme.Appearance
+import com.syzygyhub.foundation.sharedtypes.SyzygyEnvironment
 import com.syzygyhub.ui.android.components.buttons.DestructiveButton
 import com.syzygyhub.ui.android.components.display.ListRow
 import com.syzygyhub.ui.android.components.display.SectionHeader
@@ -35,10 +36,12 @@ import com.syzygyhub.ui.android.tokens.Spacing
 @Composable
 fun SettingsScreen(
     config: AppConfig,
+    environment: SyzygyEnvironment,
     isDemoMode: Boolean,
     appearance: Appearance,
     onDemoModeChanged: (Boolean) -> Unit,
     onAppearanceChanged: (Appearance) -> Unit,
+    onOpenAiSettings: () -> Unit,
     onBack: () -> Unit,
     onSignOut: (() -> Unit)?,
 ) {
@@ -59,7 +62,8 @@ fun SettingsScreen(
         ) {
             DemoModeSwitch(isDemoMode, onDemoModeChanged)
             AppearanceControl(appearance, onAppearanceChanged)
-            AboutRows(config, isDemoMode)
+            ListRow(title = stringResource(R.string.ai_settings_title), onClick = onOpenAiSettings)
+            AboutRows(config, environment, isDemoMode)
             if (onSignOut != null) {
                 DestructiveButton(
                     text = stringResource(R.string.sign_out),
@@ -119,10 +123,14 @@ private fun AppearanceControl(
 @Composable
 private fun AboutRows(
     config: AppConfig,
+    environment: SyzygyEnvironment,
     isDemoMode: Boolean,
 ) {
     ListRow(title = stringResource(R.string.version), subtitle = BuildConfig.VERSION_NAME)
-    ListRow(title = stringResource(R.string.environment), subtitle = config.environment)
+    ListRow(
+        title = stringResource(R.string.environment),
+        subtitle = environment.toString().replaceFirstChar(Char::uppercase)
+    )
     ListRow(
         title = stringResource(R.string.server),
         subtitle =
@@ -147,6 +155,6 @@ private val Appearance.label: Int
 @Composable
 private fun SettingsScreenPreview() {
     SyzygyThemeProvider {
-        SettingsScreen(AppConfig("", "dev"), true, Appearance.SYSTEM, {}, {}, {}, {})
+        SettingsScreen(AppConfig("", "dev"), SyzygyEnvironment.DEBUG, true, Appearance.SYSTEM, {}, {}, {}, {}, {})
     }
 }

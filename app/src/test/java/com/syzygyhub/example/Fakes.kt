@@ -2,6 +2,9 @@ package com.syzygyhub.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.syzygy.ai.transport.HttpRequest
+import com.syzygy.ai.transport.HttpResponsePart
+import com.syzygy.ai.transport.HttpTransport
 import com.syzygy.services.networking.NetworkError
 import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygyhub.example.config.AppConfig
@@ -20,9 +23,11 @@ import com.syzygyhub.foundation.primitives.time.TimeProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 
 const val BASE = "https://api.example.test"
@@ -53,6 +58,20 @@ class FakeTransport(
     }
 
     override fun dispose() = Unit
+}
+
+/** An AI service that answers each request with the next of [answers], a status and a body. */
+class FakeAiTransport(vararg answers: Pair<Int, String>) : HttpTransport {
+    private val answers = answers.toMutableList()
+    val requests = mutableListOf<HttpRequest>()
+
+    override fun execute(request: HttpRequest): Flow<HttpResponsePart> =
+        flow {
+            requests.add(request)
+            val (status, body) = answers.removeAt(0)
+            emit(HttpResponsePart.Head(status))
+            emit(HttpResponsePart.Body(body.toByteArray()))
+        }
 }
 
 class FakeConnectivity : ConnectivityProvider {
@@ -103,6 +122,8 @@ fun fakePlatform(
     storage: StorageProvider = InMemoryStorageProvider(),
     secureStorage: StorageProvider = InMemoryStorageProvider(),
     demoStorage: StorageProvider = InMemoryStorageProvider(),
+    keyStorage: StorageProvider = InMemoryStorageProvider(),
+    aiTransport: FakeAiTransport = FakeAiTransport(),
     transport: FakeTransport = FakeTransport(),
     clock: TimeProvider = SystemTimeProvider(),
     mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
@@ -112,6 +133,8 @@ fun fakePlatform(
     storage = storage,
     secureStorage = secureStorage,
     demoStorage = demoStorage,
+    keyStorage = keyStorage,
+    aiTransport = aiTransport,
     connectivity = FakeConnectivity(),
     transport = transport,
     clock = clock,

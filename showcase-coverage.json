@@ -5,6 +5,7 @@
     "LICENSE",
     "app/.editorconfig",
     "app/.gitignore",
+    "app/src/main/java/com/syzygyhub/example/config/AppConfig.kt",
     "app/src/main/java/com/syzygyhub/example/crash/CrashReporting.kt",
     "app/src/main/java/com/syzygyhub/example/navigation/Navigator.kt",
     "app/src/main/java/com/syzygyhub/example/storage/SecureStore.kt",

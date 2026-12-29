@@ -8,7 +8,9 @@ object Routes {
     /** "Home", or "Sign in" when nobody is signed in. */
     val START = SimpleRoute("start")
     val ACTIVITY = SimpleRoute("activity")
+    val ASSISTANT = SimpleRoute("assistant")
     val SETTINGS = SimpleRoute("settings")
+    val AI_SETTINGS = SimpleRoute("settings/ai")
     val SHOWCASE = SimpleRoute("showcase")
 
     fun showcase(page: ShowcasePage) = SimpleRoute("showcase/${page.name.lowercase()}")

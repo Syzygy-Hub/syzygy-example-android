@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stored tokens are encrypted with a key that cannot leave the device, so they are not copied. -->
+<!-- Stored tokens and API keys are encrypted with a key that cannot leave the device, so they are not copied. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="com.syzygy.services.secure.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.demo.xml" />
+        <exclude domain="sharedpref" path="com.syzygyhub.example.ai.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="com.syzygy.services.secure.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.demo.xml" />
+        <exclude domain="sharedpref" path="com.syzygyhub.example.ai.xml" />
     </device-transfer>
 </data-extraction-rules>

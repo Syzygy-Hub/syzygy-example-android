@@ -34,11 +34,12 @@ import com.syzygyhub.ui.android.tokens.Spacing
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenActivity: () -> Unit,
+    onOpenAssistant: () -> Unit,
     onOpenShowcase: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
-    HomeContent(profile, viewModel::load, onOpenActivity, onOpenShowcase, onOpenSettings)
+    HomeContent(profile, viewModel::load, onOpenActivity, onOpenAssistant, onOpenShowcase, onOpenSettings)
 }
 
 @Composable
@@ -46,6 +47,7 @@ private fun HomeContent(
     profile: LoadState<Profile>,
     onRetry: () -> Unit,
     onOpenActivity: () -> Unit,
+    onOpenAssistant: () -> Unit,
     onOpenShowcase: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -75,6 +77,8 @@ private fun HomeContent(
             }
             ListRow(title = stringResource(R.string.activity_title), onClick = onOpenActivity)
             DividerLine()
+            ListRow(title = stringResource(R.string.assistant_title), onClick = onOpenAssistant)
+            DividerLine()
             ListRow(title = stringResource(R.string.showcase_title), onClick = onOpenShowcase)
             DividerLine()
             ListRow(title = stringResource(R.string.settings_title), onClick = onOpenSettings)
@@ -86,6 +90,6 @@ private fun HomeContent(
 @Composable
 private fun HomeContentPreview() {
     SyzygyThemeProvider {
-        HomeContent(LoadState.Loaded(Profile("Demo User", "demo@syzygy.dev")), {}, {}, {}, {})
+        HomeContent(LoadState.Loaded(Profile("Demo User", "demo@syzygy.dev")), {}, {}, {}, {}, {})
     }
 }
