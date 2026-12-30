@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.syzygyhub.example.showcase.Choices
 import com.syzygyhub.example.showcase.ResultText
+import com.syzygyhub.example.showcase.nameOf
 import com.syzygyhub.foundation.contracts.connectivity.ConnectivityState
 import com.syzygyhub.foundation.primitives.time.SyzygyDateStyle
 import com.syzygyhub.foundation.primitives.time.SyzygyTimestamp
@@ -57,7 +58,7 @@ internal fun ScreenStateContent() {
     val scope = rememberCoroutineScope()
     var ownWords by remember { mutableStateOf(false) }
     Choices("Succeed" to demo::succeed, "Load" to demo::load, "Empty" to demo::empty, "Fail" to demo::fail)
-    ResultText("State: ${demo.state.javaClass.simpleName.lowercase()}, value: ${demo.state.value ?: "none"}")
+    ResultText("State: ${nameOf(demo.state).lowercase()}, value: ${demo.state.value ?: "none"}")
     ToggleSwitch(label = "The app's own words for \"empty\"", checked = ownWords, onCheckedChange = { ownWords = it })
     val words =
         if (ownWords) {

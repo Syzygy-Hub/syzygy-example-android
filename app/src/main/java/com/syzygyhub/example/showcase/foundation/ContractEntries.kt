@@ -1,6 +1,7 @@
 package com.syzygyhub.example.showcase.foundation
 
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.nameOf
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsEvent
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsValue
 import com.syzygyhub.foundation.contracts.auth.AuthToken
@@ -83,7 +84,7 @@ internal fun authEntry() =
 
         fun show(): String {
             val state = auth.state.value
-            return "${state.javaClass.simpleName}, token: ${state.token?.accessToken ?: "none"}"
+            return "${nameOf(state)}, token: ${state.token?.accessToken ?: "none"}"
         }
 
         action("Sign in") {
@@ -197,7 +198,7 @@ internal fun webSocketEntry() =
                 "${error.code.rawValue}: ${error.message}"
             }
 
-        fun show() = socket.connectionState.value.javaClass.simpleName
+        fun show() = nameOf(socket.connectionState.value)
 
         action("Connect") {
             socket.connect("wss://example.invalid")

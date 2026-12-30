@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /** Opens every entry of one showcase page, as a user would, and uses its first control. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -76,5 +77,17 @@ class ShowcaseListTest {
             assertEquals(page.items.size, page.items.map { it.title }.distinct().size)
             assertTrue(page.items.all { it.detail.isNotBlank() })
         }
+    }
+
+    @Test
+    fun nothingShownComesFromAClassName() {
+        // R8 renames classes in release builds, which tests do not run on.
+        val sources =
+            File(
+                "src/main/java/com/syzygyhub/example/showcase"
+            ).walk().filter { it.extension == "kt" }.toList()
+        assertTrue(sources.isNotEmpty())
+        val offenders = sources.filter { "simpleName" in it.readText() || "javaClass" in it.readText() }
+        assertEquals(emptyList<File>(), offenders)
     }
 }

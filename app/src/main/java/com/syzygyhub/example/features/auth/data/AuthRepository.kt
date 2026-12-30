@@ -102,13 +102,15 @@ class AuthRepository(
         jwt.signOut()
         val base = baseUrl ?: return
         if (accessToken == null) return
+        val isHttps = base.startsWith("https://", ignoreCase = true)
         scope.launch {
             try {
                 transport.execute(
                     NetworkRequest(
                         url = "$base/auth/logout",
                         method = NetworkMethod.POST,
-                        headers = mapOf("Authorization" to "Bearer $accessToken"),
+                        // Debug builds may use http, which must never carry the token.
+                        headers = if (isHttps) mapOf("Authorization" to "Bearer $accessToken") else emptyMap(),
                     ),
                 )
             } catch (e: CancellationException) {

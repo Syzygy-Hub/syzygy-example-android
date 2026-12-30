@@ -9,6 +9,7 @@ import com.syzygyhub.example.FakeTransport
 import com.syzygyhub.example.features.auth.data.AuthRepository
 import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.example.features.auth.domain.Session
+import com.syzygyhub.foundation.contracts.auth.AuthToken
 import com.syzygyhub.foundation.contracts.network.NetworkMethod
 import com.syzygyhub.foundation.contracts.network.NetworkRequest
 import com.syzygyhub.foundation.primitives.time.SystemTimeProvider
@@ -153,6 +154,18 @@ class AuthRepositoryTest {
             val request = transport.requests.last()
             assertEquals("$BASE/auth/logout", request.url)
             assertEquals("Bearer access", request.headers["Authorization"])
+        }
+
+    @Test
+    fun `logout over http does not send the token`() =
+        runBlocking {
+            val auth = repository("http://localhost:8080")
+            auth.restore()
+            jwt.authenticate(AuthToken("access"))
+            auth.logout()
+            val request = transport.requests.last()
+            assertEquals("http://localhost:8080/auth/logout", request.url)
+            assertTrue(request.headers.isEmpty())
         }
 
     @Test

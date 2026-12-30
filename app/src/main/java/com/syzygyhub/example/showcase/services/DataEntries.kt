@@ -18,6 +18,7 @@ import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygyhub.example.showcase.ShowcaseItem
 import com.syzygyhub.example.showcase.core.HandClock
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.nameOf
 import com.syzygyhub.example.showcase.together.DEMO_SERVER_URL
 import com.syzygyhub.example.showcase.together.DemoServer
 import com.syzygyhub.foundation.contracts.auth.AuthToken
@@ -152,7 +153,7 @@ internal fun authEntry() =
 
         fun show(): String {
             val state = auth.state.value
-            return "${state.javaClass.simpleName}, token: ${state.token?.accessToken ?: "none"}, " +
+            return "${nameOf(state)}, token: ${state.token?.accessToken ?: "none"}, " +
                 "refreshes: ${server.refreshCount}"
         }
 

@@ -14,6 +14,7 @@ import com.syzygy.services.testing.StubPushProvider
 import com.syzygy.services.websocket.OkHttpWebSocketProvider
 import com.syzygyhub.example.showcase.core.HandClock
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.nameOf
 import com.syzygyhub.foundation.contracts.websocket.WebSocketError
 import com.syzygyhub.foundation.contracts.websocket.WebSocketMessage
 import kotlinx.coroutines.flow.first
@@ -120,7 +121,7 @@ internal fun webSocketEntry() =
         val socket = closing(OkHttpWebSocketProvider(maxReconnectAttempts = 0))
         closing(AutoCloseable { echo?.close() })
 
-        fun show() = socket.connectionState.value.javaClass.simpleName
+        fun show() = nameOf(socket.connectionState.value)
 
         suspend fun exchange(send: suspend () -> Unit): String =
             try {

@@ -2,6 +2,7 @@ package com.syzygyhub.example.showcase.foundation
 
 import com.syzygyhub.example.showcase.ShowcaseItem
 import com.syzygyhub.example.showcase.entry
+import com.syzygyhub.example.showcase.nameOf
 import com.syzygyhub.foundation.contracts.storage.StorageKey
 import com.syzygyhub.foundation.contracts.storage.SyzygyStorageError
 import com.syzygyhub.foundation.contracts.websocket.WebSocketError
@@ -58,7 +59,7 @@ private fun loadStateEntry() =
 
         fun show(next: LoadState<String>): String {
             state = next
-            val name = next.javaClass.simpleName
+            val name = nameOf(next)
             val error = next.error?.let { ", error: ${it.message}" }.orEmpty()
             val length = next.map { it.length }.value
             return "$name, value: ${next.value ?: "none"} (length ${length ?: 0})$error"

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,7 @@ private fun LoginContent(
     onLoginClicked: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val focus = LocalFocusManager.current
     Surface(color = MaterialTheme.colorScheme.background) {
         SafeAreaWrapper(modifier = Modifier.fillMaxSize()) {
             KeyboardAvoidingScrollView {
@@ -86,7 +88,11 @@ private fun LoginContent(
                     )
                     PrimaryButton(
                         text = stringResource(R.string.sign_in),
-                        onClick = onLoginClicked,
+                        onClick = {
+                            // Closes the keyboard, which could cover an error.
+                            focus.clearFocus()
+                            onLoginClicked()
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = uiState.isSubmitEnabled,
                         isLoading = uiState.isLoading,

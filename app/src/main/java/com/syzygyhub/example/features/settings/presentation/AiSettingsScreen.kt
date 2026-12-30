@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +42,7 @@ fun AiSettingsScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
     Scaffold(
         topBar = {
             AppBar(
@@ -80,7 +82,11 @@ fun AiSettingsScreen(
                 uiState.notice?.let { NoticeAlert(it) }
                 PrimaryButton(
                     text = stringResource(R.string.save),
-                    onClick = viewModel::save,
+                    onClick = {
+                        // Closes the keyboard, which could cover the outcome.
+                        focus.clearFocus()
+                        viewModel.save()
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
