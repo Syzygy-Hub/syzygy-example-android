@@ -24,7 +24,7 @@ Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skel
 ### Changed
 - **Breaking:** the Features screen is now Showcase > Together
 - **Breaking:** the demo account works in release builds too, and only while Demo mode is on
-- A server address may use `http` in debug builds; release builds still accept only `https`
+- A server address may use `http` in debug builds, to `localhost` or `127.0.0.1` only; release builds still accept only `https`
 - Signing out clears the user, the activity list, the chat and what the showcase saved
 - The Theme card changes its own preview panel; the look of the app is set in Settings
 - `versionName` 3.5.7, `versionCode` 350700

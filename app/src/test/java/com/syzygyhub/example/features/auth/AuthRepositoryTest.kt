@@ -6,6 +6,7 @@ import com.syzygy.services.networking.AuthenticatedNetworkClient
 import com.syzygy.services.testing.InMemoryStorageProvider
 import com.syzygyhub.example.BASE
 import com.syzygyhub.example.FakeTransport
+import com.syzygyhub.example.config.AppConfig
 import com.syzygyhub.example.features.auth.data.AuthRepository
 import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.example.features.auth.domain.Session
@@ -187,6 +188,22 @@ class AuthRepositoryTest {
             val auth = repository(baseUrl = null)
             auth.restore()
             assertEquals(LoginError.NOT_CONFIGURED, auth.login("demo@syzygy.dev", "demo1234"))
+            assertTrue(transport.requests.isEmpty())
+        }
+
+    @Test
+    fun `a debug build sends nothing to an http address elsewhere`() =
+        runBlocking {
+            listOf("http://api.example.test", "http://10.0.2.2:8080").forEach { address ->
+                val config = AppConfig(address, "test", allowHttp = true)
+                val auth = repository(config.baseUrl)
+                auth.restore()
+                assertEquals(LoginError.NOT_CONFIGURED, auth.login("a@b.co", "secret"))
+                jwt.authenticate(AuthToken("access", "refresh"))
+                auth.logout()
+                // Without an https address no refresh is set up.
+                assertNull(config.secureBaseUrl)
+            }
             assertTrue(transport.requests.isEmpty())
         }
 

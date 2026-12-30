@@ -105,7 +105,7 @@ The app starts from Base: the same folders, start-up order, crash reporting and 
 
 ## Connect your server
 
-Set the addresses in `gradle.properties` or with `-P`: `app.apiBaseUrl.dev` for debug builds, `app.apiBaseUrl.prod` for release builds, which accept `https` only. Then turn Demo mode off. The server answers:
+Set the addresses in `gradle.properties` or with `-P`: `app.apiBaseUrl.dev` for debug builds, `app.apiBaseUrl.prod` for release builds. Both accept `https`; debug builds also accept `http` to `localhost` or `127.0.0.1` (run `adb reverse tcp:8080 tcp:8080` to reach a server on your computer). Then turn Demo mode off. The server answers:
 
 | Request | Answer |
 |---|---|
