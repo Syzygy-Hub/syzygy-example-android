@@ -3,10 +3,7 @@ package com.syzygyhub.example.showcase
 import com.syzygy.ai.contracts.AIErrorCode
 import com.syzygy.ai.providers.FakeLLMProvider
 import com.syzygyhub.example.showcase.ai.AiChat
-import com.syzygyhub.example.showcase.ai.AiConnectors
 import com.syzygyhub.example.showcase.ai.AiFailure
-import com.syzygyhub.example.showcase.ai.AiKnowledge
-import com.syzygyhub.example.showcase.ai.Connector
 import com.syzygyhub.foundation.errors.SyzygyErrorCode
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -14,8 +11,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class AiShowcaseTest {
     private val chat = AiChat(FakeLLMProvider(delayMs = 0))
 
@@ -56,27 +57,38 @@ class AiShowcaseTest {
         }
 
     @Test
-    fun aChosenErrorBecomesASyzygyError() =
+    fun anErrorIsShownAndTheSameCallThenSucceeds() =
         runBlocking<Unit> {
             val failure = AiFailure()
 
-            failure.fail(AIErrorCode.AUTHENTICATION)
-            assertEquals(SyzygyErrorCode.unauthenticated, failure.error?.code)
+            failure.fail(AIErrorCode.TIMEOUT)
+            assertEquals(SyzygyErrorCode.timeout, failure.error?.code)
             failure.retry()
 
-            assertEquals(2, failure.attempts)
+            assertNull(failure.error)
+            assertTrue(failure.text.startsWith("Answered: "))
+        }
+
+    private fun open(title: String) = OpenEntry(ShowcasePage.AI, title)
+
+    @Test
+    fun memoryKeepsNamespacesApart() =
+        runBlocking<Unit> {
+            val memory = open("Memory")
+            memory.tap("Remember a note")
+            assertEquals(
+                "Shared: Priya prefers the dark theme\nWork: The team meets on Monday",
+                memory.tap("Remember one for work"),
+            )
+            assertEquals("Found: Priya prefers the dark theme", memory.tap("Search for \"theme\""))
+            assertTrue(memory.tap("Forget work").endsWith("Work: nothing"))
         }
 
     @Test
-    fun memoryAndSearchFindTheNote() =
+    fun searchRanksTheDocuments() =
         runBlocking<Unit> {
-            val knowledge = AiKnowledge()
-
-            assertEquals(
-                "Memory: Priya prefers the dark theme\nSearch: 1.00 Priya prefers the dark theme",
-                knowledge.ask("dark theme"),
-            )
-            assertEquals("Memory: nothing\nSearch: nothing", knowledge.ask("zebra"))
+            assertEquals("\"brewed tea\": tea 100%, coffee 50%", open("Search").tap("Search"))
+            assertEquals("\"brewed tea\": tea 100%", open("Search").tap("Best matches only"))
         }
 
     @Test
@@ -84,11 +96,24 @@ class AiShowcaseTest {
         runBlocking<Unit> {
             assertEquals(
                 listOf(
-                    "POST https://made-up.invalid/v1/chat/completions\nHello from the OpenAI-style reply",
-                    "POST https://made-up.invalid/v1/messages\nHello from the Claude reply",
-                    "POST https://made-up.invalid/ask\nHello from the custom reply",
+                    "POST https://made-up.invalid/v1/chat/completions\nHello from the OpenAI-style reply\n" +
+                        "finished, tokens: 6",
+                    "POST https://made-up.invalid/v1/messages\nHello from the Claude reply\nfinished, tokens: 6",
+                    "POST https://made-up.invalid/ask\nHello from the custom reply\nfinished, tokens: not given",
                 ),
-                Connector.entries.map { AiConnectors.run(it) },
+                listOf("OpenAI-style", "Claude", "Custom").map { open("$it connector").tap("Ask") },
             )
+            assertTrue("json_object" in open("OpenAI-style connector").tap("Ask for JSON"))
+            assertTrue("tool_choice" in open("Claude connector").tap("Insist on a tool"))
+            assertEquals("Streamed: Hello from the custom reply", open("Custom connector").tap("Stream"))
+        }
+
+    @Test
+    fun theAgentRunsAToolOnlyWhenApproved() =
+        runBlocking<Unit> {
+            val agent = open("Agent")
+            assertTrue("Tool set_theme: ran." in agent.tap("Run and approve the tool"))
+            assertTrue("Tool set_theme: denied." in agent.tap("Run and refuse the tool"))
+            assertEquals("Stopped with code: cancelled", agent.tap("Cancel a run"))
         }
 }

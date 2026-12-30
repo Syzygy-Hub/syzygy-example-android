@@ -5,10 +5,12 @@
         <exclude domain="sharedpref" path="com.syzygy.services.secure.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.demo.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.ai.xml" />
+        <exclude domain="sharedpref" path="showcase.secure.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="com.syzygy.services.secure.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.demo.xml" />
         <exclude domain="sharedpref" path="com.syzygyhub.example.ai.xml" />
+        <exclude domain="sharedpref" path="showcase.secure.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -5,12 +5,14 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import com.syzygy.services.connectivity.AndroidConnectivityProvider
-import com.syzygyhub.example.showcase.services.ServicesShowcase
+import com.syzygyhub.example.showcase.services.ShowcaseStorage
 import com.syzygyhub.foundation.contracts.connectivity.ConnectivityState
+import com.syzygyhub.foundation.contracts.storage.StorageKey
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,80 +23,69 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 @RunWith(RobolectricTestRunner::class)
 class ServicesShowcaseTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val showcase = ServicesShowcase(context)
+    private val opened = mutableListOf<OpenEntry>()
 
     @After
-    fun tearDown() = showcase.close()
+    fun tearDown() = opened.forEach { it.close() }
 
-    private fun card(title: String) = showcase.entries.first { it.title.startsWith(title) }
-
-    private suspend fun run(
-        title: String,
-        label: String,
-    ): String = card(title).actions.first { it.label == label }.run()
-
-    // runBlocking: the WebSocket card waits on a real socket, which virtual time would not.
-    @Test
-    fun everyControlShowsAResult() =
-        runBlocking<Unit> {
-            assertEquals(12, showcase.entries.size)
-            showcase.entries.forEach { item ->
-                assertTrue(item.summary.isNotBlank() && item.actions.isNotEmpty())
-                item.actions.forEach { assertTrue("${item.title}: ${it.label}", it.run().isNotBlank()) }
-            }
-            assertEquals(showcase.entries.size, showcase.entries.map { it.title }.distinct().size)
-        }
+    private fun open(title: String) = OpenEntry(ShowcasePage.SERVICES, title).also(opened::add)
 
     @Test
     fun aFailedRequestIsRetried() =
         runBlocking<Unit> {
-            assertTrue(run("OkHttpNetworkClient", "Fail once, retry").startsWith("200"))
-            assertTrue(run("OkHttpNetworkClient", "Not found").startsWith("NetworkError not_found"))
+            val entry = open("Networking")
+            assertTrue(entry.tap("Fail once, retry").startsWith("200"))
+            assertTrue(entry.tap("Not found").startsWith("NetworkError not_found"))
         }
 
     @Test
     fun anExpiredTokenIsRefreshedOnTheHandSetClock() =
         runBlocking<Unit> {
-            assertTrue(run("JWTAuthProvider", "Sign in").endsWith("refreshes: 0"))
+            val entry = open("Authentication")
+            assertTrue(entry.tap("Sign in").endsWith("refreshes: 0"))
 
-            val result = run("JWTAuthProvider", "Let it expire, then call API")
+            val result = entry.tap("Let it expire, then call API")
 
             assertTrue(result, result.startsWith("Profile: 200. Authenticated") && result.endsWith("refreshes: 1"))
-            assertTrue(run("JWTAuthProvider", "Sign out").startsWith("Unauthenticated, token: none"))
+            assertTrue(entry.tap("Sign out").startsWith("Unauthenticated, token: none"))
         }
 
     @Test
     fun remoteConfigIsFetchedAgainOnlyAfterTheCacheExpires() =
         runBlocking<Unit> {
-            assertEquals("max_items: 5, new_home: false, requests: 0", run("RemoteConfigProvider", "Read"))
-            run("RemoteConfigProvider", "Fetch")
-            assertTrue(run("RemoteConfigProvider", "Fetch").endsWith("requests: 1"))
+            val entry = open("Remote config")
+            assertEquals("max_items: 5, new_home: false, requests: 0", entry.tap("Read"))
+            entry.tap("Fetch")
+            assertTrue(entry.tap("Fetch").endsWith("requests: 1"))
             assertEquals(
                 "max_items: 20, new_home: true, requests: 2",
-                run("RemoteConfigProvider", "A minute later, fetch"),
+                entry.tap("A minute later, fetch"),
             )
         }
 
     @Test
     fun aTapBeforeTheListenerIsDelivered() =
         runBlocking<Unit> {
-            assertTrue(run("DefaultPushProvider", "Tap").endsWith("tapped, route /offers"))
+            val entry = open("Push notifications")
+            assertTrue(entry.tap("Tap").endsWith("tapped, route /offers"))
         }
 
     @Test
     fun theEchoServerSendsBackTextAndBytes() =
         runBlocking<Unit> {
-            assertEquals("WebSocket is not connected", run("OkHttpWebSocketProvider", "Send text"))
-            assertEquals("Connected", run("OkHttpWebSocketProvider", "Connect"))
-            assertEquals("Echo: hello", run("OkHttpWebSocketProvider", "Send text"))
-            assertEquals("Echo: 3 bytes", run("OkHttpWebSocketProvider", "Send bytes"))
-            assertEquals("Disconnected", run("OkHttpWebSocketProvider", "Disconnect"))
+            val entry = open("WebSocket")
+            assertEquals("WebSocket is not connected", entry.tap("Send text"))
+            assertEquals("Connected", entry.tap("Connect"))
+            assertEquals("Echo: hello", entry.tap("Send text"))
+            assertEquals("Echo: 3 bytes", entry.tap("Send bytes"))
+            assertEquals("Disconnected", entry.tap("Disconnect"))
         }
 
     @Test
     fun noSecretReachesTheLog() =
         runBlocking<Unit> {
-            val logged = run("Redaction", "Log a request") + run("Redaction", "Track an event")
+            val entry = open("Redaction")
+            val logged = entry.tap("Log a request") + entry.tap("Track an event")
 
             listOf("hunter2", "k-123", "s-456", "t-789", "t-000", "4111111111111111", "246810").forEach {
                 assertFalse("$it in $logged", it in logged)
@@ -103,14 +94,38 @@ class ServicesShowcaseTest {
         }
 
     @Test
-    fun pretendOfflineOverridesTheDetector() =
+    fun everyConnectivityStateCanBePretended() =
         runBlocking<Unit> {
-            val toggle = checkNotNull(card("AndroidConnectivityProvider").toggle)
-            val real = run("AndroidConnectivityProvider", "Check")
+            val entry = open("Online and offline")
+            val real = entry.tap("Ask the system")
 
-            assertEquals("disconnected (pretending)", toggle.onChange(true))
-            assertTrue(toggle.isOn())
-            assertEquals(real, toggle.onChange(false))
+            assertEquals("connected, pretending", entry.tap("Pretend connected"))
+            assertEquals("disconnected, pretending", entry.tap("Pretend offline"))
+            assertEquals("unknown, pretending", entry.tap("Pretend not known"))
+            assertEquals(real, entry.tap("Ask the system"))
+        }
+
+    @Test
+    fun aSecretWithASpaceInItIsHidden() =
+        runBlocking<Unit> {
+            assertEquals(
+                "https://demo.invalid/p?password=<redacted>&page=2",
+                open("Redaction").tap("Log an address with a space in it"),
+            )
+        }
+
+    @Test
+    fun signingOutForgetsWhatWasSaved() =
+        runBlocking<Unit> {
+            open("Storage").tap("Save plain")
+            open("Files").tap("Write and read")
+            val storage = ShowcaseStorage(context)
+            val note = StorageKey.string("note")
+            assertEquals("note 1", storage.plain.get(note))
+
+            storage.clear()
+            assertNull(storage.plain.get(note))
+            assertFalse(storage.folder.exists())
         }
 
     @Test

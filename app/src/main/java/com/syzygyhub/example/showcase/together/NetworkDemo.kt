@@ -8,10 +8,6 @@ import org.json.JSONObject
 
 /** Outcome of the networking demo. */
 sealed interface NetworkState {
-    data object Idle : NetworkState
-
-    data object Loading : NetworkState
-
     data class Success(val items: List<String>) : NetworkState
 
     /** @property status HTTP status, or `null` when there was no response. */

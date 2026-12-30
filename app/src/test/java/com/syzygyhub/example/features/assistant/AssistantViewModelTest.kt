@@ -223,6 +223,15 @@ class AssistantViewModelTest {
         }
 
     @Test
+    fun `any other failure is an error too, not a crash`() =
+        runBlocking {
+            val chat = chat(ScriptedProvider { error("secret detail") })
+            chat.ask("Hello")
+            assertEquals("The assistant could not reply.", chat.uiState.value.error?.message)
+            assertFalse(chat.uiState.value.isReplying)
+        }
+
+    @Test
     fun `an error that retrying cannot fix is shown as such`() =
         runBlocking {
             val chat = chat(FakeLLMProvider(delayMs = 0, failWith = AIErrorCode.AUTHENTICATION))

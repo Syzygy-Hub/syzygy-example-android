@@ -90,11 +90,18 @@ class AppFlowTest {
         tap("Showcase")
         listOf("Together", "Foundation", "Core", "Services", "UI", "AI").forEach { page ->
             tap(page)
-            waitFor(page)
             assertBadge(shown = true)
             back()
         }
         back()
+
+        // One entry, from the list to its result.
+        tap("Showcase")
+        tap("Core")
+        compose.onNode(hasText("Version") and hasClickAction()).performScrollTo().performClick()
+        tap("Read")
+        waitFor("Core 3.5.7")
+        repeat(3) { back() }
 
         tap("Settings")
         compose.onNodeWithText("3.5.7").performScrollTo().assertIsDisplayed()

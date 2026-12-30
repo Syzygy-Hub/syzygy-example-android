@@ -14,6 +14,7 @@ class SessionGate(
     private val auth: AuthRepositoryProtocol,
     private val navigator: Navigator,
     private val screens: ScreenStore,
+    private val clearShowcase: suspend () -> Unit,
 ) {
     private val shown = MutableStateFlow(Session.LOADING)
     val session: StateFlow<Session> = shown.asStateFlow()
@@ -21,11 +22,13 @@ class SessionGate(
     /** Follows the session until cancelled. Runs on the main thread. */
     suspend fun follow() {
         auth.session.collect { next ->
-            if (shown.value == Session.SIGNED_IN && next != Session.SIGNED_IN) {
+            val hasEnded = shown.value == Session.SIGNED_IN && next != Session.SIGNED_IN
+            if (hasEnded) {
                 screens.clear()
                 navigator.backToStart()
             }
             shown.value = next
+            if (hasEnded) clearShowcase()
         }
     }
 }

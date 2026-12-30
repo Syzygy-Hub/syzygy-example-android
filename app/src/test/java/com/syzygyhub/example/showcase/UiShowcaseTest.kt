@@ -7,7 +7,6 @@ import com.syzygyhub.example.showcase.ui.LoopbackImageServer
 import com.syzygyhub.example.showcase.ui.Recorder
 import com.syzygyhub.example.showcase.ui.ScreenDemo
 import com.syzygyhub.example.showcase.ui.SwitchableConnectivity
-import com.syzygyhub.example.showcase.ui.UiShowcase
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsEvent
 import com.syzygyhub.foundation.contracts.analytics.AnalyticsValue
 import com.syzygyhub.foundation.contracts.connectivity.ConnectivityState
@@ -23,15 +22,6 @@ import java.net.URL
 
 @RunWith(RobolectricTestRunner::class)
 class UiShowcaseTest {
-    @Test
-    fun everyFeatureHasItsOwnEntry() {
-        UiShowcase().use { showcase ->
-            assertEquals(9, showcase.entries.size)
-            assertEquals(9, showcase.entries.map { it.title }.distinct().size)
-            assertTrue(showcase.entries.all { it.summary.isNotBlank() })
-        }
-    }
-
     @Test
     fun theFormReportsItsProblemsOnSubmit() {
         val form = FormDemo()

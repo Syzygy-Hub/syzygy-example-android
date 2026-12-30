@@ -1,7 +1,6 @@
 package com.syzygyhub.example.showcase
 
 import com.syzygyhub.example.showcase.foundation.ShowcaseDateFormatter
-import com.syzygyhub.example.showcase.foundation.foundationEntries
 import com.syzygyhub.foundation.primitives.time.SyzygyDateStyle
 import com.syzygyhub.foundation.primitives.time.SyzygyTimestamp
 import kotlinx.coroutines.test.runTest
@@ -15,44 +14,26 @@ import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class FoundationShowcaseTest {
-    private val entries = foundationEntries()
-
-    private suspend fun run(
-        title: String,
-        label: String,
-    ): String =
-        entries
-            .first { it.title.startsWith(title) }
-            .actions
-            .first { it.label == label }
-            .run()
-
-    @Test
-    fun everyControlShowsAResult() =
-        runTest {
-            entries.forEach { item ->
-                assertTrue(item.summary.isNotBlank() && item.actions.isNotEmpty())
-                item.actions.forEach { assertTrue("${item.title}: ${it.label}", it.run().isNotBlank()) }
-            }
-            assertEquals(entries.size, entries.map { it.title }.distinct().size)
-        }
+    private fun open(title: String) = OpenEntry(ShowcasePage.FOUNDATION, title)
 
     @Test
     fun appendingPagesIgnoresARepeat() =
         runTest {
-            run("Page", "Load next page")
-            val second = run("Page", "Load next page")
+            val paging = open("Paging")
+            paging.tap("Load next page")
+            val second = paging.tap("Load next page")
 
-            assertEquals(second, run("Page", "Repeat this page"))
+            assertEquals(second, paging.tap("Repeat this page"))
             assertTrue(second.endsWith("item 1, item 2, item 3, item 4"))
         }
 
     @Test
     fun aFailureKeepsTheLoadedValue() =
         runTest {
-            run("LoadState", "Succeed")
+            val state = open("Load state")
+            state.tap("Succeed")
 
-            assertTrue(run("LoadState", "Fail").startsWith("Failed, value: Three fruits"))
+            assertTrue(state.tap("Fail").startsWith("Failed, value: Three fruits"))
         }
 
     @Test

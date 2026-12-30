@@ -3,6 +3,7 @@ package com.syzygyhub.example.di
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.syzygyhub.example.R
+import com.syzygyhub.example.showcase.services.ShowcaseStorage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +27,12 @@ class BackupRulesTest {
         }
         // The first name is the default of `SecureStorageProvider`.
         val files =
-            listOf("com.syzygy.services.secure", AppPlatform.DEMO_STORAGE_NAME, AppPlatform.KEY_STORAGE_NAME)
+            listOf(
+                "com.syzygy.services.secure",
+                AppPlatform.DEMO_STORAGE_NAME,
+                AppPlatform.KEY_STORAGE_NAME,
+                ShowcaseStorage.SECURE_NAME,
+            )
                 .map { "$it.xml" }
                 .toSet()
         assertEquals(mapOf("cloud-backup" to files, "device-transfer" to files), excluded)

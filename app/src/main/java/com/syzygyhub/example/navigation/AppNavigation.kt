@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.syzygyhub.core.configuration.ConfigRegistry
 import com.syzygyhub.core.di.Container
-import com.syzygyhub.core.eventbus.EventBus
 import com.syzygyhub.core.navigation.Route
 import com.syzygyhub.example.R
 import com.syzygyhub.example.config.AppConfig
@@ -42,15 +41,10 @@ import com.syzygyhub.example.features.home.presentation.HomeViewModel
 import com.syzygyhub.example.features.settings.presentation.AiSettingsScreen
 import com.syzygyhub.example.features.settings.presentation.AiSettingsViewModel
 import com.syzygyhub.example.features.settings.presentation.SettingsScreen
-import com.syzygyhub.example.showcase.ShowcaseListScreen
+import com.syzygyhub.example.showcase.ShowcaseItemScreen
 import com.syzygyhub.example.showcase.ShowcasePage
-import com.syzygyhub.example.showcase.ai.AiShowcaseScreen
-import com.syzygyhub.example.showcase.core.CoreShowcaseScreen
-import com.syzygyhub.example.showcase.foundation.FoundationShowcaseScreen
-import com.syzygyhub.example.showcase.services.ServicesShowcaseScreen
-import com.syzygyhub.example.showcase.together.TogetherScreen
-import com.syzygyhub.example.showcase.together.TogetherViewModel
-import com.syzygyhub.example.showcase.ui.UiShowcaseScreen
+import com.syzygyhub.example.showcase.ShowcasePageScreen
+import com.syzygyhub.example.showcase.ShowcaseScreen
 import com.syzygyhub.foundation.sharedtypes.SyzygyEnvironment
 import com.syzygyhub.ui.android.components.buttons.PrimaryButton
 import com.syzygyhub.ui.android.components.feedback.LoadingView
@@ -68,7 +62,6 @@ private class Dependencies(
     val profiles: ProfileRepositoryProtocol,
     val activity: ActivityRepositoryProtocol,
     val assistant: AssistantConfiguration,
-    val eventBus: EventBus,
 )
 
 private suspend fun Container.dependencies() =
@@ -82,7 +75,6 @@ private suspend fun Container.dependencies() =
         resolve(ProfileRepositoryProtocol::class),
         resolve(ActivityRepositoryProtocol::class),
         resolve(AssistantConfiguration::class),
-        resolve(EventBus::class),
     )
 
 /** The navigation shell: shows the screen of the current route and handles the back button. */
@@ -152,11 +144,12 @@ private fun Shell(
             )
         }
         Routes.SHOWCASE.path ->
-            ShowcaseListScreen(
-                onOpen = { navigator.go(Routes.showcase(it)) },
+            ShowcaseScreen(
+                onOpen = { navigator.go(Routes.showcasePage(it)) },
                 onBack = navigator::back,
             )
-        else -> ShowcaseRoute(destination.route, dependencies)
+        Routes.SHOWCASE_PAGE -> ShowcasePageRoute(destination.route, navigator)
+        Routes.SHOWCASE_ITEM -> ShowcaseItemRoute(destination.route, navigator)
     }
 }
 
@@ -212,21 +205,24 @@ private fun AiSettingsRoute(dependencies: Dependencies) {
 }
 
 @Composable
-private fun ShowcaseRoute(
+private fun ShowcasePageRoute(
     route: Route,
-    dependencies: Dependencies,
+    navigator: Navigator,
 ) {
-    val onBack = dependencies.navigator::back
-    when (ShowcasePage.entries.first { Routes.showcase(it).path == route.path }) {
-        ShowcasePage.TOGETHER ->
-            TogetherScreen(
-                viewModel = viewModel(dependencies.screens) { TogetherViewModel(dependencies.eventBus) },
-                onBack = onBack,
-            )
-        ShowcasePage.FOUNDATION -> FoundationShowcaseScreen(onBack)
-        ShowcasePage.CORE -> CoreShowcaseScreen(onBack)
-        ShowcasePage.SERVICES -> ServicesShowcaseScreen(onBack)
-        ShowcasePage.UI -> UiShowcaseScreen(onBack)
-        ShowcasePage.AI -> AiShowcaseScreen(onBack)
-    }
+    val page = ShowcasePage.valueOf(route.parameters.getValue("page"))
+    ShowcasePageScreen(
+        page = page,
+        onOpen = { navigator.go(Routes.showcaseItem(page, it)) },
+        onBack = navigator::back,
+    )
+}
+
+@Composable
+private fun ShowcaseItemRoute(
+    route: Route,
+    navigator: Navigator,
+) {
+    val page = ShowcasePage.valueOf(route.parameters.getValue("page"))
+    val item = page.items.first { it.title == route.parameters["title"] }
+    ShowcaseItemScreen(item = item, onBack = navigator::back)
 }

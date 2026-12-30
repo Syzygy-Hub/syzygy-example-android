@@ -14,6 +14,7 @@ import com.syzygyhub.example.features.assistant.data.AssistantConfiguration
 import com.syzygyhub.example.features.assistant.domain.AssistantProvider
 import com.syzygyhub.example.features.assistant.domain.SetThemeTool
 import com.syzygyhub.foundation.errors.SyzygyError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -107,8 +108,13 @@ class AssistantViewModel(
                     try {
                         reply()
                         null
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: AIError) {
                         e.toSyzygyError()
+                    } catch (e: Exception) {
+                        // Such as storage that fails while the key is read.
+                        AIError(AIErrorCode.PROVIDER, "The assistant could not reply.", cause = e).toSyzygyError()
                     }
                 state.update { it.copy(isReplying = false, error = error) }
             }

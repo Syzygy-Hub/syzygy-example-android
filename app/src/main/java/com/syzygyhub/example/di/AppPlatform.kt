@@ -12,6 +12,7 @@ import com.syzygyhub.example.BuildConfig
 import com.syzygyhub.example.config.AppConfig
 import com.syzygyhub.example.crash.NoOpCrashReporter
 import com.syzygyhub.example.demo.DemoBackend
+import com.syzygyhub.example.showcase.services.ShowcaseStorage
 import com.syzygyhub.example.theme.AppearanceSettings
 import com.syzygyhub.foundation.contracts.connectivity.ConnectivityProvider
 import com.syzygyhub.foundation.contracts.network.NetworkClientProtocol
@@ -30,6 +31,7 @@ import kotlinx.coroutines.MainScope
  * @param secureStorage Holds the real session. The demo session is kept apart, in [demoStorage].
  * @param keyStorage Holds the API keys of "AI Settings", which neither sign-out nor Demo mode clears.
  * @param aiTransport How the assistant reaches a real provider. Never used in Demo mode.
+ * @param clearShowcase Forgets what was saved in the showcase. Called at sign-out.
  * @param transport Replaces the real network client. Never used in Demo mode.
  */
 class AppPlatform(
@@ -44,6 +46,7 @@ class AppPlatform(
     val transport: NetworkClientProtocol? = null,
     val clock: TimeProvider = SystemTimeProvider(),
     val demoBackend: () -> DemoBackend = { DemoBackend(clock) },
+    val clearShowcase: suspend () -> Unit = { ShowcaseStorage(context.applicationContext).clear() },
     val mainScope: CoroutineScope = MainScope(),
 ) {
     val crashReporter: CrashReporter = NoOpCrashReporter()

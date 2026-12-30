@@ -170,6 +170,7 @@ class AppModule(
                 it.resolve(AuthRepositoryProtocol::class),
                 it.resolve(Navigator::class),
                 it.resolve(ScreenStore::class),
+                platform.clearShowcase,
             )
         }
     }

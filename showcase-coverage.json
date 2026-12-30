@@ -29,5 +29,18 @@
     "gradlew.bat",
     "settings.gradle.kts"
   ],
-  "notShown": []
+  "notShown": [
+    {
+      "names": [
+        "ai.HttpUrlConnectionTransport"
+      ],
+      "reason": "The real HTTP transport. The Assistant uses it with a real provider; the showcase sends nothing over the network, so its connectors use a stand-in for the same HttpTransport interface."
+    },
+    {
+      "names": [
+        "title:foundation/Test fixtures"
+      ],
+      "reason": "On Android the mocks, spies and fixtures are a separate testing artifact, meant for testImplementation only, so an app does not ship them."
+    }
+  ]
 }

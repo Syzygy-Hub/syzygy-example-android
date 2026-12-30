@@ -55,6 +55,7 @@ class AppHost(private val platform: AppPlatform) {
     ) {
         current.value = null
         old.stop()
+        platform.clearShowcase()
         clearDemoStorage()
         val saved = saveDemoMode(on)
         open(if (saved) on else old.isDemoMode)
