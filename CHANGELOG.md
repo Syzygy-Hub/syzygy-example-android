@@ -22,6 +22,7 @@ Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skel
 - Off-by-default switches that build against local Foundation, Core, Services, UI and AI checkouts
 
 ### Changed
+- Builds with Gradle 9.6.1, the Android Gradle Plugin 9.3.1 and Kotlin 2.4.21
 - **Breaking:** the Features screen is now Showcase > Together
 - **Breaking:** the demo account works in release builds too, and only while Demo mode is on
 - A server address may use `http` in debug builds, to `localhost` or `127.0.0.1` only; release builds still accept only `https`
