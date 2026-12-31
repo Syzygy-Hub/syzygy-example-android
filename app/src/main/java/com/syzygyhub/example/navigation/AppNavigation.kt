@@ -1,90 +1,228 @@
 package com.syzygyhub.example.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.syzygyhub.core.eventbus.EventBus
+import com.syzygyhub.core.configuration.ConfigRegistry
+import com.syzygyhub.core.di.Container
+import com.syzygyhub.core.navigation.Route
+import com.syzygyhub.example.R
 import com.syzygyhub.example.config.AppConfig
-import com.syzygyhub.example.di.AppModule
+import com.syzygyhub.example.demo.DemoAccount
+import com.syzygyhub.example.demo.DemoFrame
+import com.syzygyhub.example.di.AppHost
+import com.syzygyhub.example.features.activity.domain.ActivityRepositoryProtocol
+import com.syzygyhub.example.features.activity.presentation.ActivityScreen
+import com.syzygyhub.example.features.activity.presentation.ActivityViewModel
+import com.syzygyhub.example.features.assistant.data.AssistantConfiguration
+import com.syzygyhub.example.features.assistant.domain.SetThemeTool
+import com.syzygyhub.example.features.assistant.presentation.AssistantScreen
+import com.syzygyhub.example.features.assistant.presentation.AssistantViewModel
 import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
 import com.syzygyhub.example.features.auth.domain.Session
 import com.syzygyhub.example.features.auth.presentation.LoginScreen
 import com.syzygyhub.example.features.auth.presentation.LoginViewModel
-import com.syzygyhub.example.features.features.presentation.FeaturesScreen
-import com.syzygyhub.example.features.features.presentation.FeaturesViewModel
+import com.syzygyhub.example.features.home.domain.ProfileRepositoryProtocol
 import com.syzygyhub.example.features.home.presentation.HomeScreen
-import com.syzygyhub.example.features.settings.SettingsScreen
+import com.syzygyhub.example.features.home.presentation.HomeViewModel
+import com.syzygyhub.example.features.settings.presentation.AiSettingsScreen
+import com.syzygyhub.example.features.settings.presentation.AiSettingsViewModel
+import com.syzygyhub.example.features.settings.presentation.SettingsScreen
+import com.syzygyhub.example.showcase.ShowcaseItemScreen
+import com.syzygyhub.example.showcase.ShowcasePage
+import com.syzygyhub.example.showcase.ShowcasePageScreen
+import com.syzygyhub.example.showcase.ShowcaseScreen
+import com.syzygyhub.foundation.sharedtypes.SyzygyEnvironment
+import com.syzygyhub.ui.android.components.buttons.PrimaryButton
 import com.syzygyhub.ui.android.components.feedback.LoadingView
-import kotlinx.coroutines.launch
+import com.syzygyhub.ui.android.components.overlay.ModalDialog
+import com.syzygyhub.ui.android.tokens.Spacing
 
-private data class Dependencies(
-    val auth: AuthRepositoryProtocol,
+/** What the screens need, taken from the container once. */
+private class Dependencies(
     val config: AppConfig,
-    val eventBus: EventBus,
+    val environment: SyzygyEnvironment,
+    val navigator: Navigator,
+    val gate: SessionGate,
+    val screens: ScreenStore,
+    val auth: AuthRepositoryProtocol,
+    val profiles: ProfileRepositoryProtocol,
+    val activity: ActivityRepositoryProtocol,
+    val assistant: AssistantConfiguration,
 )
 
-private enum class Destination { HOME, SETTINGS, FEATURES }
+private suspend fun Container.dependencies() =
+    Dependencies(
+        resolve(AppConfig::class),
+        resolve(ConfigRegistry::class).environment,
+        resolve(Navigator::class),
+        resolve(SessionGate::class),
+        resolve(ScreenStore::class),
+        resolve(AuthRepositoryProtocol::class),
+        resolve(ProfileRepositoryProtocol::class),
+        resolve(ActivityRepositoryProtocol::class),
+        resolve(AssistantConfiguration::class),
+    )
 
-/** Shows the screen that matches the auth state. */
+/** The navigation shell: shows the screen of the current route and handles the back button. */
 @Composable
-fun AppNavigation(appModule: AppModule) {
-    val dependencies by produceState<Dependencies?>(null, appModule) {
-        value =
-            Dependencies(
-                appModule.container.resolve(AuthRepositoryProtocol::class),
-                appModule.container.resolve(AppConfig::class),
-                appModule.container.resolve(EventBus::class),
-            )
-    }
-    val resolved = dependencies ?: return LoadingView()
-    val session by resolved.auth.session.collectAsStateWithLifecycle()
-
-    when (session) {
-        Session.LOADING -> LoadingView()
-        Session.SIGNED_OUT -> {
-            val loginViewModel = viewModel { LoginViewModel(resolved.auth) }
-            LoginScreen(loginViewModel)
+fun AppNavigation(host: AppHost) {
+    val current by host.module.collectAsStateWithLifecycle()
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val module = current ?: return@Surface LoadingView()
+        // A new module means new dependencies, so nothing of the old screens is kept.
+        key(module) {
+            val dependencies by produceState<Dependencies?>(null) { value = module.container.dependencies() }
+            DemoFrame(module.isDemoMode) {
+                dependencies?.let { Shell(host, module.isDemoMode, it) } ?: LoadingView()
+            }
         }
-        Session.SIGNED_IN -> SignedInContent(appModule, resolved)
+        val failed by host.demoModeFailed.collectAsStateWithLifecycle()
+        if (failed) DemoModeFailedDialog(onDismiss = host::dismissFailure)
     }
 }
 
 @Composable
-private fun SignedInContent(
-    appModule: AppModule,
+private fun DemoModeFailedDialog(onDismiss: () -> Unit) {
+    ModalDialog(onDismissRequest = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(stringResource(R.string.demo_mode_failed), style = MaterialTheme.typography.bodyLarge)
+            PrimaryButton(
+                text = stringResource(R.string.ok),
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Shell(
+    host: AppHost,
+    isDemoMode: Boolean,
     dependencies: Dependencies,
 ) {
-    var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
-    val scope = rememberCoroutineScope()
-    val goHome = { destination = Destination.HOME }
+    val navigator = dependencies.navigator
+    val destination by navigator.destination.collectAsStateWithLifecycle()
+    val session by dependencies.gate.session.collectAsStateWithLifecycle()
+    BackHandler(enabled = destination.depth > 1) { navigator.back() }
 
-    if (destination != Destination.HOME) BackHandler(onBack = goHome)
-
-    when (destination) {
-        Destination.HOME ->
-            HomeScreen(
-                onOpenFeatures = { destination = Destination.FEATURES },
-                onOpenSettings = { destination = Destination.SETTINGS },
+    when (destination.route.path) {
+        Routes.START.path -> StartScreen(session, isDemoMode, dependencies)
+        Routes.ACTIVITY.path ->
+            ActivityScreen(
+                viewModel = viewModel(dependencies.screens) { ActivityViewModel(dependencies.activity) },
+                onBack = navigator::back,
             )
-        Destination.SETTINGS ->
+        Routes.ASSISTANT.path -> AssistantRoute(host, dependencies)
+        Routes.AI_SETTINGS.path -> AiSettingsRoute(dependencies)
+        Routes.SETTINGS.path -> {
+            val appearance by host.appearance.current.collectAsStateWithLifecycle()
             SettingsScreen(
                 config = dependencies.config,
-                isDemoMode = dependencies.auth.isDemoMode,
-                onBack = goHome,
-                onLogout = { scope.launch { dependencies.auth.logout() } },
+                environment = dependencies.environment,
+                isDemoMode = isDemoMode,
+                appearance = appearance,
+                onDemoModeChanged = { host.setDemoMode(it) },
+                onAppearanceChanged = host.appearance::select,
+                onOpenAiSettings = { navigator.go(Routes.AI_SETTINGS) },
+                onBack = navigator::back,
+                onSignOut = dependencies.auth::logout.takeIf { session == Session.SIGNED_IN },
             )
-        Destination.FEATURES ->
-            FeaturesScreen(
-                viewModel = viewModel { FeaturesViewModel(dependencies.eventBus) },
-                themeSettings = appModule.themeSettings,
-                onBack = goHome,
+        }
+        Routes.SHOWCASE.path ->
+            ShowcaseScreen(
+                onOpen = { navigator.go(Routes.showcasePage(it)) },
+                onBack = navigator::back,
+            )
+        Routes.SHOWCASE_PAGE -> ShowcasePageRoute(destination.route, navigator)
+        Routes.SHOWCASE_ITEM -> ShowcaseItemRoute(destination.route, navigator)
+    }
+}
+
+/** The first screen depends on the session. */
+@Composable
+private fun StartScreen(
+    session: Session,
+    isDemoMode: Boolean,
+    dependencies: Dependencies,
+) {
+    val navigator = dependencies.navigator
+    when (session) {
+        Session.LOADING -> LoadingView()
+        Session.SIGNED_OUT ->
+            LoginScreen(
+                viewModel =
+                    viewModel(dependencies.screens) {
+                        LoginViewModel(dependencies.auth, DemoAccount().takeIf { isDemoMode })
+                    },
+                onOpenSettings = { navigator.go(Routes.SETTINGS) },
+            )
+        Session.SIGNED_IN ->
+            HomeScreen(
+                viewModel = viewModel(dependencies.screens) { HomeViewModel(dependencies.profiles) },
+                onOpenActivity = { navigator.go(Routes.ACTIVITY) },
+                onOpenAssistant = { navigator.go(Routes.ASSISTANT) },
+                onOpenShowcase = { navigator.go(Routes.SHOWCASE) },
+                onOpenSettings = { navigator.go(Routes.SETTINGS) },
             )
     }
+}
+
+@Composable
+private fun AssistantRoute(
+    host: AppHost,
+    dependencies: Dependencies,
+) {
+    val assistant by dependencies.assistant.state.collectAsStateWithLifecycle()
+    val viewModel =
+        viewModel(dependencies.screens) {
+            AssistantViewModel(dependencies.assistant, SetThemeTool(host.appearance::select))
+        }
+    OnLeave(dependencies.navigator, Routes.ASSISTANT, viewModel::stop)
+    AssistantScreen(viewModel, assistant.choice, onBack = dependencies.navigator::back)
+}
+
+@Composable
+private fun AiSettingsRoute(dependencies: Dependencies) {
+    val assistant by dependencies.assistant.state.collectAsStateWithLifecycle()
+    val viewModel = viewModel(dependencies.screens) { AiSettingsViewModel(dependencies.assistant) }
+    OnLeave(dependencies.navigator, Routes.AI_SETTINGS, viewModel::reset)
+    AiSettingsScreen(viewModel, assistant, onBack = dependencies.navigator::back)
+}
+
+@Composable
+private fun ShowcasePageRoute(
+    route: Route,
+    navigator: Navigator,
+) {
+    val page = ShowcasePage.valueOf(route.parameters.getValue("page"))
+    ShowcasePageScreen(
+        page = page,
+        onOpen = { navigator.go(Routes.showcaseItem(page, it)) },
+        onBack = navigator::back,
+    )
+}
+
+@Composable
+private fun ShowcaseItemRoute(
+    route: Route,
+    navigator: Navigator,
+) {
+    val page = ShowcasePage.valueOf(route.parameters.getValue("page"))
+    val item = page.items.first { it.title == route.parameters["title"] }
+    ShowcaseItemScreen(item = item, onBack = navigator::back)
 }

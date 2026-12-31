@@ -17,8 +17,8 @@ android {
         applicationId = "com.syzygyhub.example"
         minSdk = 29
         targetSdk = 36
-        versionCode = 350000
-        versionName = "3.5.0"
+        versionCode = 350700
+        versionName = "3.5.7"
     }
 
     // Placeholders only. Set these in ~/.gradle/gradle.properties or with -P, never in the repository.
@@ -66,9 +66,11 @@ android {
         compose = true
         buildConfig = true
     }
+    // Robolectric needs merged resources and the test activity to draw Compose screens.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-// Release unit tests prove that the demo login is not in release builds.
+// Demo mode is part of release builds, so the unit tests run for them too.
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
         it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
@@ -78,6 +80,7 @@ androidComponents {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -97,6 +100,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

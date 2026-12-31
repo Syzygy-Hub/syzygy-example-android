@@ -1,0 +1,46 @@
+{
+  "sharedWithBase": [
+    ".editorconfig",
+    ".gitignore",
+    "LICENSE",
+    "app/.editorconfig",
+    "app/.gitignore",
+    "app/src/main/java/com/syzygyhub/example/config/AppConfig.kt",
+    "app/src/main/java/com/syzygyhub/example/crash/CrashReporting.kt",
+    "app/src/main/java/com/syzygyhub/example/navigation/Navigator.kt",
+    "app/src/main/java/com/syzygyhub/example/storage/SecureStore.kt",
+    "app/src/main/keepRules/rules.keep",
+    "app/src/main/res/drawable/ic_launcher_foreground.xml",
+    "app/src/main/res/mipmap-anydpi/ic_launcher.xml",
+    "app/src/main/res/mipmap-anydpi/ic_launcher_round.xml",
+    "app/src/main/res/values-night/colors.xml",
+    "app/src/main/res/values-night/themes.xml",
+    "app/src/main/res/values/colors.xml",
+    "app/src/main/res/values/themes.xml",
+    "app/src/test/java/com/syzygyhub/example/AppConfigTest.kt",
+    "app/src/test/java/com/syzygyhub/example/CrashReportingTest.kt",
+    "app/src/test/java/com/syzygyhub/example/navigation/NavigatorTest.kt",
+    "app/src/test/resources/robolectric.properties",
+    "build.gradle.kts",
+    "gradle.properties",
+    "gradle/gradle-daemon-jvm.properties",
+    "gradle/wrapper/gradle-wrapper.properties",
+    "gradlew",
+    "gradlew.bat",
+    "settings.gradle.kts"
+  ],
+  "notShown": [
+    {
+      "names": [
+        "ai.HttpUrlConnectionTransport"
+      ],
+      "reason": "The real HTTP transport. The Assistant uses it with a real provider; the showcase sends nothing over the network, so its connectors use a stand-in for the same HttpTransport interface."
+    },
+    {
+      "names": [
+        "title:foundation/Test fixtures"
+      ],
+      "reason": "On Android the mocks, spies and fixtures are a separate testing artifact, meant for testImplementation only, so an app does not ship them."
+    }
+  ]
+}

@@ -12,12 +12,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.syzygyhub.example.R
 import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.ui.android.components.buttons.PrimaryButton
+import com.syzygyhub.ui.android.components.buttons.SecondaryButton
 import com.syzygyhub.ui.android.components.feedback.InlineAlert
 import com.syzygyhub.ui.android.components.feedback.InlineAlertVariant
 import com.syzygyhub.ui.android.components.inputs.SecureInput
@@ -28,13 +32,18 @@ import com.syzygyhub.ui.android.theme.SyzygyThemeProvider
 import com.syzygyhub.ui.android.tokens.Spacing
 
 @Composable
-fun LoginScreen(viewModel: LoginViewModel) {
+fun LoginScreen(
+    viewModel: LoginViewModel,
+    onOpenSettings: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LoginContent(
         uiState = uiState,
         onEmailChanged = viewModel::onEmailChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
+        onDemoAccountClicked = viewModel::onDemoAccountClicked,
         onLoginClicked = viewModel::onLoginClicked,
+        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -43,8 +52,11 @@ private fun LoginContent(
     uiState: LoginUiState,
     onEmailChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
+    onDemoAccountClicked: () -> Unit,
     onLoginClicked: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
+    val focus = LocalFocusManager.current
     Surface(color = MaterialTheme.colorScheme.background) {
         SafeAreaWrapper(modifier = Modifier.fillMaxSize()) {
             KeyboardAvoidingScrollView {
@@ -55,11 +67,11 @@ private fun LoginContent(
                             .padding(Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium)
-                    if (uiState.isDemoMode) {
-                        InlineAlert(stringResource(R.string.demo_mode), InlineAlertVariant.INFO)
-                    }
+                    Text(
+                        stringResource(R.string.sign_in),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     TextInput(
                         label = stringResource(R.string.email),
                         value = uiState.email,
@@ -74,15 +86,32 @@ private fun LoginContent(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !uiState.isLoading,
                     )
-                    uiState.error?.let {
-                        InlineAlert(stringResource(it.messageRes), InlineAlertVariant.ERROR)
-                    }
                     PrimaryButton(
-                        text = stringResource(R.string.log_in),
-                        onClick = onLoginClicked,
+                        text = stringResource(R.string.sign_in),
+                        onClick = {
+                            // Closes the keyboard, which could cover an error.
+                            focus.clearFocus()
+                            onLoginClicked()
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = uiState.isSubmitEnabled,
                         isLoading = uiState.isLoading,
+                    )
+                    uiState.error?.let {
+                        InlineAlert(stringResource(it.messageRes), InlineAlertVariant.ERROR, Modifier.fillMaxWidth())
+                    }
+                    if (uiState.hasDemoAccount) {
+                        SecondaryButton(
+                            text = stringResource(R.string.use_demo_account),
+                            onClick = onDemoAccountClicked,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !uiState.isLoading,
+                        )
+                    }
+                    SecondaryButton(
+                        text = stringResource(R.string.settings_title),
+                        onClick = onOpenSettings,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -105,10 +134,12 @@ private val LoginError.messageRes: Int
 private fun LoginContentPreview() {
     SyzygyThemeProvider {
         LoginContent(
-            uiState = LoginUiState(email = "user@example.com", isDemoMode = true),
+            uiState = LoginUiState(email = "user@example.com", hasDemoAccount = true),
             onEmailChanged = {},
             onPasswordChanged = {},
+            onDemoAccountClicked = {},
             onLoginClicked = {},
+            onOpenSettings = {},
         )
     }
 }

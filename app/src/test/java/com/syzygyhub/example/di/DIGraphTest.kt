@@ -1,16 +1,16 @@
 package com.syzygyhub.example.di
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
-import com.syzygy.services.testing.InMemoryStorageProvider
+import com.syzygyhub.core.configuration.ConfigRegistry
 import com.syzygyhub.example.BASE
 import com.syzygyhub.example.FakeTransport
-import com.syzygyhub.example.config.AppConfig
-import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
+import com.syzygyhub.example.await
+import com.syzygyhub.example.config.API_BASE_URL
+import com.syzygyhub.example.fakePlatform
 import com.syzygyhub.example.features.auth.domain.Session
-import kotlinx.coroutines.flow.first
+import com.syzygyhub.example.navigation.Navigator
+import com.syzygyhub.example.navigation.Routes
+import com.syzygyhub.example.navigation.SessionGate
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,28 +19,29 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DIGraphTest {
-    private val appModule =
-        AppModule(
-            context = ApplicationProvider.getApplicationContext<Context>(),
-            config = AppConfig(BASE, "test"),
-            storage = { InMemoryStorageProvider() },
-            transport = FakeTransport(),
-        )
+    private val transport = FakeTransport()
 
     @Test
-    fun `every registered type resolves`() =
+    fun `every registered type resolves, in Demo mode and with and without a base URL`() =
         runBlocking {
-            assertTrue(appModule.registeredTypes.isNotEmpty())
-            appModule.registeredTypes.forEach { type ->
-                assertTrue(type.simpleName, type.isInstance(appModule.container.resolve(type)))
+            listOf(true to "", false to "", false to BASE).forEach { (isDemoMode, baseUrl) ->
+                val module = AppModule(fakePlatform(baseUrl), isDemoMode)
+                assertTrue(module.registeredTypes.isNotEmpty())
+                module.registeredTypes.forEach { type ->
+                    assertTrue(type.simpleName, type.isInstance(module.container.resolve(type)))
+                }
             }
         }
 
     @Test
-    fun `start restores the session`() =
+    fun `start opens the start screen signed out and sends nothing`() =
         runBlocking {
-            appModule.start()
-            val auth = appModule.container.resolve(AuthRepositoryProtocol::class)
-            assertEquals(Session.SIGNED_OUT, withTimeout(5_000) { auth.session.first { it != Session.LOADING } })
+            val module = AppModule(fakePlatform(BASE, transport = transport), isDemoMode = false)
+            module.start()
+
+            module.container.resolve(SessionGate::class).session.await { it == Session.SIGNED_OUT }
+            assertEquals(Routes.START, module.container.resolve(Navigator::class).destination.value.route)
+            assertEquals(BASE, module.container.resolve(ConfigRegistry::class).get(API_BASE_URL))
+            assertTrue(transport.requests.isEmpty())
         }
 }

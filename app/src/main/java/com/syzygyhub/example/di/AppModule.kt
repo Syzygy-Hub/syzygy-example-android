@@ -1,11 +1,15 @@
 package com.syzygyhub.example.di
 
-import android.content.Context
+import com.syzygy.ai.contracts.llm.LLMProvider
+import com.syzygy.ai.contracts.memory.NamespacedMemoryManager
+import com.syzygy.ai.memory.InMemoryMemoryManager
+import com.syzygy.ai.providers.FakeLLMProvider
+import com.syzygy.services.auth.JWTAuthProvider
+import com.syzygy.services.auth.TokenRefreshConfig
 import com.syzygy.services.crashreporting.CrashReporter
 import com.syzygy.services.networking.AuthenticatedNetworkClient
 import com.syzygy.services.networking.OkHttpNetworkClient
-import com.syzygy.services.persistence.SecureStorageProvider
-import com.syzygyhub.core.configuration.ConfigKey
+import com.syzygy.services.testing.ConsoleAnalyticsProvider
 import com.syzygyhub.core.configuration.ConfigRegistry
 import com.syzygyhub.core.di.Container
 import com.syzygyhub.core.di.Lifetime
@@ -19,94 +23,182 @@ import com.syzygyhub.core.navigation.Router
 import com.syzygyhub.core.scheduling.CoroutineScheduler
 import com.syzygyhub.core.scheduling.Scheduler
 import com.syzygyhub.example.BuildConfig
+import com.syzygyhub.example.config.API_BASE_URL
 import com.syzygyhub.example.config.AppConfig
-import com.syzygyhub.example.crash.NoOpCrashReporter
-import com.syzygyhub.example.demo.demoBackend
+import com.syzygyhub.example.demo.DEMO_BASE_URL
+import com.syzygyhub.example.features.activity.data.ActivityRepository
+import com.syzygyhub.example.features.activity.domain.ActivityRepositoryProtocol
+import com.syzygyhub.example.features.assistant.data.AiSettingsStore
+import com.syzygyhub.example.features.assistant.data.AssistantConfiguration
 import com.syzygyhub.example.features.auth.data.AuthRepository
 import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
-import com.syzygyhub.example.theme.ThemeSettings
+import com.syzygyhub.example.features.home.data.ProfileRepository
+import com.syzygyhub.example.features.home.domain.ProfileRepositoryProtocol
+import com.syzygyhub.example.navigation.Navigator
+import com.syzygyhub.example.navigation.Routes
+import com.syzygyhub.example.navigation.ScreenStore
+import com.syzygyhub.example.navigation.SessionGate
+import com.syzygyhub.example.storage.SecureStore
+import com.syzygyhub.foundation.contracts.analytics.AnalyticsProvider
 import com.syzygyhub.foundation.contracts.auth.AuthProvider
+import com.syzygyhub.foundation.contracts.connectivity.ConnectivityProvider
 import com.syzygyhub.foundation.contracts.logging.LogLevel
 import com.syzygyhub.foundation.contracts.network.NetworkClientProtocol
 import com.syzygyhub.foundation.contracts.storage.StorageProvider
 import com.syzygyhub.foundation.sharedtypes.SyzygyEnvironment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import java.net.URI
 import kotlin.reflect.KClass
 
-private val API_BASE_URL = ConfigKey("api.base_url", "")
-
-/** Host of the demo backend. It never leaves the process. */
-private const val DEMO_BASE_URL = "https://demo.invalid"
-
 /**
- * The app's only registration list, on Core's [Container]. Entries are registered in
- * dependency order and [start] resolves them in that same order.
+ * The composition root: the app's only registration list, on Core's [Container]. Entries are
+ * registered in dependency order and [start] resolves them in that same order. Creating them
+ * sends nothing over the network.
  *
- * The parameters exist so that tests can replace platform and network pieces.
+ * [AppHost] builds a new one when Demo mode changes.
  */
 class AppModule(
-    context: Context,
-    private val config: AppConfig = AppConfig(BuildConfig.API_BASE_URL, BuildConfig.ENVIRONMENT),
-    private val storage: () -> StorageProvider = { SecureStorageProvider(context.applicationContext) },
-    private val transport: NetworkClientProtocol? = null,
-    private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val platform: AppPlatform,
+    val isDemoMode: Boolean,
 ) {
     val container = Container()
-
-    /** Read by the activity before the first frame, so it is also a property. */
-    val themeSettings = ThemeSettings()
 
     private val types = mutableListOf<KClass<*>>()
 
     /** Every registered type, in registration order. */
     val registeredTypes: List<KClass<*>> get() = types
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var following: Job? = null
+
+    /** In Demo mode the server is the demo backend, whatever address is set. */
+    private val config =
+        if (isDemoMode) AppConfig(DEMO_BASE_URL, platform.config.environment) else platform.config
+
+    // Shared by sign-in, token refresh and the API client.
+    private val network: NetworkClientProtocol by lazy {
+        when {
+            isDemoMode -> platform.demoBackend()
+            else -> platform.transport ?: realNetwork()
+        }
+    }
+
     init {
-        register(AppConfig::class) { config }
+        // Logging, configuration, crash reporting and analytics.
         register(Logger::class) {
             Logger().apply {
                 // Release builds have no destination, so nothing is logged.
                 if (BuildConfig.DEBUG) addDestination(ConsoleLogDestination(), LogLevel.DEBUG)
             }
         }
-        register(CrashReporter::class) { NoOpCrashReporter() }
+        register(AppConfig::class) { config }
         register(ConfigRegistry::class) {
             val environment = if (BuildConfig.DEBUG) SyzygyEnvironment.DEBUG else SyzygyEnvironment.PRODUCTION
             ConfigRegistry(environment).apply { set(API_BASE_URL, config.baseUrl.orEmpty()) }
         }
+        register(CrashReporter::class) { platform.crashReporter }
+        register(AnalyticsProvider::class) { ConsoleAnalyticsProvider(debugLogging = BuildConfig.DEBUG) }
+
+        // Core pieces.
         register(EventBus::class) { EventBus() }
-        register(ThemeSettings::class) { themeSettings }
-        register(Router::class) { Router() }
-        register(Scheduler::class) { CoroutineScheduler(appScope) }
         register(InMemoryFeatureFlagProvider::class) { InMemoryFeatureFlagProvider() }
         register(FeatureFlagProvider::class) { it.resolve(InMemoryFeatureFlagProvider::class) }
-        register(AppLifecycleTracker::class) { AppLifecycleTracker() }
-        register(StorageProvider::class) { storage() }
-        register(AuthRepository::class) { authRepository(it.resolve(StorageProvider::class)) }
-        register(AuthRepositoryProtocol::class) { it.resolve(AuthRepository::class) }
-        register(AuthProvider::class) { it.resolve(AuthRepository::class).authProvider }
+        register(Scheduler::class) { CoroutineScheduler(appScope) }
+        register(AppLifecycleTracker::class) { platform.lifecycle }
+        register(Router::class) { Router() }
+        register(Navigator::class) { Navigator(it.resolve(Router::class), Routes.START) }
+
+        // Storage and network.
+        register(StorageProvider::class) { platform.storage }
+        register(SecureStore::class) {
+            SecureStore(if (isDemoMode) platform.demoStorage else platform.secureStorage)
+        }
+        register(ConnectivityProvider::class) { platform.connectivity }
+        register(JWTAuthProvider::class) {
+            JWTAuthProvider(
+                timeProvider = platform.clock,
+                storage = it.resolve(SecureStore::class),
+                // Without an https base URL there is nothing to refresh against.
+                refreshConfig = config.secureBaseUrl?.let { url -> TokenRefreshConfig("$url/auth/refresh") },
+                refreshClient = network,
+                logger = it.resolve(Logger::class),
+            )
+        }
+        register(AuthProvider::class) { it.resolve(JWTAuthProvider::class) }
         register(NetworkClientProtocol::class) {
-            val host = if (demo != null) URI(DEMO_BASE_URL).host else config.apiHost
             AuthenticatedNetworkClient(
                 base = network,
                 auth = it.resolve(AuthProvider::class),
-                allowedHosts = listOfNotNull(host),
+                allowedHosts = listOfNotNull(config.apiHost),
+            )
+        }
+
+        // AI. The fake provider needs no key or network.
+        register(LLMProvider::class) { FakeLLMProvider() }
+        register(NamespacedMemoryManager::class) { InMemoryMemoryManager() }
+
+        // Features.
+        register(AuthRepository::class) {
+            AuthRepository(config.baseUrl, network, it.resolve(JWTAuthProvider::class), appScope, platform.clock)
+        }
+        register(AuthRepositoryProtocol::class) { it.resolve(AuthRepository::class) }
+        register(ProfileRepositoryProtocol::class) {
+            ProfileRepository(config.baseUrl.orEmpty(), it.resolve(NetworkClientProtocol::class))
+        }
+        register(ActivityRepositoryProtocol::class) {
+            ActivityRepository(config.baseUrl.orEmpty(), it.resolve(NetworkClientProtocol::class))
+        }
+
+        register(AssistantConfiguration::class) {
+            AssistantConfiguration(
+                isDemoMode = isDemoMode,
+                store = AiSettingsStore(platform.storage, platform.keyStorage),
+                demoProvider = it.resolve(LLMProvider::class),
+                transport = platform.aiTransport,
+            ).apply { load() }
+        }
+
+        // The shell.
+        register(ScreenStore::class) { ScreenStore() }
+        register(SessionGate::class) {
+            SessionGate(
+                it.resolve(AuthRepositoryProtocol::class),
+                it.resolve(Navigator::class),
+                it.resolve(ScreenStore::class),
+                platform.clearShowcase,
             )
         }
     }
 
-    /**
-     * Resolves everything in registration order and restores the stored session. The first
-     * screen is shown once the session leaves `LOADING`.
-     */
+    /** Resolves everything in registration order, so that a wiring mistake shows at launch, and restores the session. */
     suspend fun start() {
         registeredTypes.forEach { container.resolve(it) }
+        val gate = container.resolve(SessionGate::class)
+        following = platform.mainScope.launch { gate.follow() }
         container.resolve(AuthRepository::class).restore()
+        container.resolve(Logger::class).info("App started")
     }
+
+    /** Stops all work. A demo session is signed out; a real one stays stored. */
+    suspend fun stop() {
+        following?.cancel()
+        container.resolve(ScreenStore::class).clear()
+        container.resolve(NetworkClientProtocol::class).dispose()
+        appScope.cancel()
+        if (isDemoMode) container.resolve(AuthRepository::class).signOutOnDevice()
+        network.dispose()
+    }
+
+    // A redirect could carry credentials to another host.
+    private fun realNetwork() =
+        OkHttpNetworkClient(
+            client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build(),
+        )
 
     private fun <T : Any> register(
         type: KClass<T>,
@@ -115,23 +207,4 @@ class AppModule(
         types.add(type)
         container.register(type, Lifetime.SINGLETON, factory)
     }
-
-    // Debug builds without a base URL talk to the demo backend; release has none.
-    private val demo: NetworkClientProtocol? by lazy { if (config.apiBaseUrl.isBlank()) demoBackend() else null }
-
-    private val network: NetworkClientProtocol by lazy {
-        transport ?: demo ?: OkHttpNetworkClient(
-            // A redirect could carry credentials to another host.
-            client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build(),
-        )
-    }
-
-    private fun authRepository(storage: StorageProvider) =
-        AuthRepository(
-            baseUrl = if (demo != null) DEMO_BASE_URL else config.baseUrl,
-            transport = network,
-            storage = storage,
-            scope = appScope,
-            isDemoMode = demo != null,
-        )
 }

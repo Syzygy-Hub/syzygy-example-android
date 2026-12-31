@@ -1,25 +1,23 @@
 package com.syzygyhub.example
 
 import android.app.Application
-import com.syzygy.services.crashreporting.CrashReporter
-import com.syzygyhub.core.lifecycle.AppLifecycleTracker
 import com.syzygyhub.core.lifecycle.android.bindToProcessLifecycle
 import com.syzygyhub.example.crash.installCrashHandler
-import com.syzygyhub.example.di.AppModule
-import kotlinx.coroutines.MainScope
+import com.syzygyhub.example.di.AppHost
+import com.syzygyhub.example.di.AppPlatform
 import kotlinx.coroutines.launch
 
 class SyzygyExampleApplication : Application() {
-    lateinit var appModule: AppModule
+    lateinit var host: AppHost
         private set
 
     override fun onCreate() {
         super.onCreate()
-        appModule = AppModule(this)
-        MainScope().launch {
-            installCrashHandler(appModule.container.resolve(CrashReporter::class))
-            appModule.start()
-            appModule.container.resolve(AppLifecycleTracker::class).bindToProcessLifecycle()
-        }
+        val platform = AppPlatform(this)
+        host = AppHost(platform)
+        // Installed before anything else starts, so that a failure during start-up is reported too.
+        installCrashHandler(platform.crashReporter)
+        platform.lifecycle.bindToProcessLifecycle()
+        platform.mainScope.launch { host.start() }
     }
 }

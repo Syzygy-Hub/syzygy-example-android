@@ -22,8 +22,8 @@ enum class LoginError {
 interface AuthRepositoryProtocol {
     val session: StateFlow<Session>
 
-    /** `true` when the debug-only demo backend is in use. */
-    val isDemoMode: Boolean
+    /** `false` when there is no server address, so that no login can work. */
+    val isConfigured: Boolean
 
     /** Returns `null` on success. */
     suspend fun login(
@@ -31,6 +31,6 @@ interface AuthRepositoryProtocol {
         password: String,
     ): LoginError?
 
-    /** Always signs out locally, then tells the server on a best-effort basis. */
-    suspend fun logout()
+    /** Signs out on the device at once, then tells the server on a best-effort basis. */
+    fun logout()
 }

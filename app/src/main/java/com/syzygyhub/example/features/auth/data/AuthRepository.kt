@@ -1,20 +1,18 @@
 package com.syzygyhub.example.features.auth.data
 
 import com.syzygy.services.auth.JWTAuthProvider
-import com.syzygy.services.auth.TokenRefreshConfig
 import com.syzygy.services.networking.NetworkError
 import com.syzygyhub.example.features.auth.domain.AuthRepositoryProtocol
 import com.syzygyhub.example.features.auth.domain.LoginError
 import com.syzygyhub.example.features.auth.domain.Session
-import com.syzygyhub.foundation.contracts.auth.AuthProvider
 import com.syzygyhub.foundation.contracts.auth.AuthState
 import com.syzygyhub.foundation.contracts.auth.AuthToken
 import com.syzygyhub.foundation.contracts.network.NetworkClientProtocol
 import com.syzygyhub.foundation.contracts.network.NetworkMethod
 import com.syzygyhub.foundation.contracts.network.NetworkRequest
-import com.syzygyhub.foundation.contracts.storage.StorageProvider
 import com.syzygyhub.foundation.errors.SyzygyErrorCode
 import com.syzygyhub.foundation.primitives.time.SyzygyTimestamp
+import com.syzygyhub.foundation.primitives.time.TimeProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +24,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * Login, session restore and logout against `{base}/auth/...`, with tokens kept by
- * [JWTAuthProvider] in [storage].
+ * Login, session restore and logout against `{base}/auth/...`, with tokens kept by [jwt].
  *
  * @param baseUrl `null` when no API is configured; login is then refused.
  * @param transport Sends login, refresh and logout without adding credentials.
@@ -36,19 +33,11 @@ import org.json.JSONObject
 class AuthRepository(
     private val baseUrl: String?,
     private val transport: NetworkClientProtocol,
-    storage: StorageProvider,
+    private val jwt: JWTAuthProvider,
     private val scope: CoroutineScope,
-    override val isDemoMode: Boolean = false,
+    private val clock: TimeProvider,
 ) : AuthRepositoryProtocol {
-    private val jwt =
-        JWTAuthProvider(
-            storage = storage,
-            refreshConfig = baseUrl?.let { TokenRefreshConfig("$it/auth/refresh") },
-            refreshClient = transport,
-        )
-
-    /** Use this for authenticated requests. A refresh rejected with 400 or 401 signs out. */
-    val authProvider: AuthProvider = jwt
+    override val isConfigured = baseUrl != null
 
     private val restored = MutableStateFlow(false)
 
@@ -69,7 +58,7 @@ class AuthRepository(
         jwt.restore()
         val state = jwt.state.value
         val cannotRefresh = state is AuthState.Expired && state.authToken.refreshToken == null
-        if (cannotRefresh || baseUrl == null) signOutLocally()
+        if (cannotRefresh || baseUrl == null) signOutOnDevice()
         restored.value = true
     }
 
@@ -108,18 +97,20 @@ class AuthRepository(
         }
     }
 
-    override suspend fun logout() {
+    override fun logout() {
         val accessToken = jwt.state.value.token?.accessToken
-        signOutLocally()
+        jwt.signOut()
         val base = baseUrl ?: return
         if (accessToken == null) return
+        val isHttps = base.startsWith("https://", ignoreCase = true)
         scope.launch {
             try {
                 transport.execute(
                     NetworkRequest(
                         url = "$base/auth/logout",
                         method = NetworkMethod.POST,
-                        headers = mapOf("Authorization" to "Bearer $accessToken"),
+                        // Debug builds may use http, which must never carry the token.
+                        headers = if (isHttps) mapOf("Authorization" to "Bearer $accessToken") else emptyMap(),
                     ),
                 )
             } catch (e: CancellationException) {
@@ -130,7 +121,8 @@ class AuthRepository(
         }
     }
 
-    private suspend fun signOutLocally() {
+    /** Signs out without telling the server, and returns once the stored tokens are gone. */
+    suspend fun signOutOnDevice() {
         jwt.signOut()
         jwt.awaitPendingWrites()
     }
@@ -147,7 +139,7 @@ class AuthRepository(
             accessToken = access,
             refreshToken = json.optString("refresh_token").ifEmpty { null },
             expiresAt =
-                expiresIn.takeIf { it > 0 }?.let { SyzygyTimestamp(System.currentTimeMillis() + it * MILLIS) },
+                expiresIn.takeIf { it > 0 }?.let { SyzygyTimestamp(clock.now().millisecondsSinceEpoch + it * MILLIS) },
         )
     }
 

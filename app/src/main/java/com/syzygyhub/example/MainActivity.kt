@@ -18,18 +18,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val appModule = (application as SyzygyExampleApplication).appModule
+        val host = (application as SyzygyExampleApplication).host
 
         setContent {
-            val choice by appModule.themeSettings.choice.collectAsStateWithLifecycle()
-            val dark = isDark(choice)
+            val appearance by host.appearance.current.collectAsStateWithLifecycle()
+            val dark = isDark(appearance)
             // The system bar icons follow the chosen theme, not only the system setting.
             LaunchedEffect(dark) {
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            AppTheme(choice) {
-                AppNavigation(appModule)
+            AppTheme(appearance) {
+                AppNavigation(host)
             }
         }
     }
