@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-## [3.5.7] - 2026-12-30
+## [3.5.7] - 2027-01-01
 
 Requires the Syzygy 3.5.7 libraries. The app now starts from the Base 3.5.7 skeleton.
 

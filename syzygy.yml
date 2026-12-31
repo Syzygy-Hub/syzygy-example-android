@@ -5,17 +5,17 @@ language: kotlin
 package_manager: jitpack
 license: MIT
 version: 3.5.7
-syzygy_foundation: ">=3.5.0"
+syzygy_foundation: ">=3.5.7"
 description: "Reference Android app that composes the Syzygy layers with Jetpack Compose, a Demo mode that needs no server, and a showcase of every layer"
 demonstrates: [foundation, ui, core, services, ai, base]
 depends_on:
   - name: syzygy-foundation-android
-    version_constraint: ">=3.5.0"
+    version_constraint: ">=3.5.7"
   - name: syzygy-core-android
-    version_constraint: ">=3.5.0"
+    version_constraint: ">=3.5.7"
   - name: syzygy-services-android
-    version_constraint: ">=3.5.0"
+    version_constraint: ">=3.5.7"
   - name: syzygy-ai-android
-    version_constraint: ">=3.5.0"
+    version_constraint: ">=3.5.7"
   - name: syzygy-ui-android
-    version_constraint: ">=3.5.0"
+    version_constraint: ">=3.5.7"
